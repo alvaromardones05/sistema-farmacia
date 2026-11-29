@@ -183,9 +183,9 @@
 
                 @hasanyrole('Administrador|Químico Farmacéutico')
                     <a href="{{ route('convenios.index') }}"
-                    class="nav-link {{ request()->routeIs('convenios.*') ? 'active' : '' }}">
+                       class="nav-link {{ request()->routeIs('convenios.*', 'promociones.*') ? 'active' : '' }}">
                         <i class="bi bi-card-checklist me-2"></i>
-                        Convenios
+                        Convenios y promociones
                     </a>
                 @endhasanyrole
 

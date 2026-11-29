@@ -3,11 +3,12 @@
 @section('title', 'Convenios')
 
 @section('content')
+
 <div class="container-fluid px-0">
 
     <div class="d-flex justify-content-between align-items-start mb-4">
         <div>
-            <h1 class="h3 mb-1">Convenios</h1>
+            <h1 class="h3 mb-1">Convenios y promoxiones</h1>
             <p class="text-muted mb-0">
                 Convenios, descuentos y coberturas de productos
             </p>
@@ -19,8 +20,9 @@
             Nuevo convenio
         </a>
     </div>
-
+@include('convenios._tabs')
     @if(session('success'))
+
         <div class="alert alert-success">
             {{ session('success') }}
         </div>

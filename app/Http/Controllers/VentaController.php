@@ -18,6 +18,7 @@ use App\Models\VentaDetalle;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use App\Models\Promocion;
 
 class VentaController extends Controller
 {
@@ -177,7 +178,7 @@ class VentaController extends Controller
 
                 ]);
 
-
+                $promociones = $this->obtenerPromocionesVigentes($productoIds, $paciente !== null);
 
                 $resultado = $this->procesarDetalles(
                     $venta,
@@ -186,7 +187,8 @@ class VentaController extends Controller
                     $stocksPorProducto,
                     $ubicacionesPorProducto,
                     $convenio,
-                    $recetasDispensadas
+                    $recetasDispensadas,
+                    $promociones,
                 );
 
                 $this->guardarResultadoVenta(
@@ -442,72 +444,44 @@ class VentaController extends Controller
 
     private function validarVenta(Request $request): array
     {
-        return $request->validate([
-            'paciente_id' => [
-                'nullable',
-                'integer',
-                'exists:pacientes,id',
-            ],
+        return $request->validate(['paciente_id' => [ 'nullable', 'integer','exists:pacientes,id',],
 
-            'metodo_pago' => [
-                'required',
-                'in:efectivo,debito,credito,transferencia,cheque',
-            ],
+            'metodo_pago' => ['required','in:efectivo,debito,credito,transferencia,cheque',],
 
-            'referencia_transaccion' => [
-                'nullable',
-                'string',
-                'max:100',
-            ],
+            'referencia_transaccion' => ['nullable','string','max:100',],
 
-            'detalles' => [
-                'required',
-                'array',
-                'min:1',
-            ],
+            'detalles' => ['required','array','min:1',],
 
             'tipo_documento' => 'required|in:boleta,factura',
             'rut_empresa' => ['required_if:tipo_documento,factura', 'nullable', 'string', 'max:20', 'regex:/^[0-9.]{7,10}-[0-9kK]$/'],
             'razon_social' => 'required_if:tipo_documento,factura|nullable|string|max:255',
 
-            'detalles.*.producto_id' => [
-                'required',
-                'integer',
-                'distinct',
-                'exists:productos,id',
-            ],
+            'detalles.*.producto_id' => ['required','integer','distinct','exists:productos,id',],
 
-            'detalles.*.cantidad' => [
-                'required',
-                'integer',
-                'min:1',
-            ],
+            'detalles.*.cantidad' => ['required','integer', 'min:1',],
+
+            'detalles.*.aplicar_promocion' => ['nullable', 'boolean'],
 
             'detalles.*.receta_detalle_id' => ['nullable', 'integer', 'exists:receta_detalle,id'],
 
         ], [
-            'detalles.required' =>
-                'Debes agregar al menos un producto.',
+            'detalles.required' => 'Debes agregar al menos un producto.',
 
-            'detalles.min' =>
-                'Debes agregar al menos un producto.',
+            'detalles.min' => 'Debes agregar al menos un producto.',
 
-            'detalles.*.producto_id.distinct' =>
-                'Un producto no puede aparecer duplicado en la venta.',
+            'detalles.*.producto_id.distinct' => 'Un producto no puede aparecer duplicado en la venta.',
 
-            'detalles.*.producto_id.exists' =>
-                'Uno de los productos seleccionados no existe.',
+            'detalles.*.producto_id.exists' => 'Uno de los productos seleccionados no existe.',
 
-            'detalles.*.cantidad.min' =>
-                'La cantidad debe ser mayor a cero.',
+            'detalles.*.cantidad.min' => 'La cantidad debe ser mayor a cero.',
 
-            'paciente_id.exists' =>
-                'El paciente seleccionado no existe.',
+
+
+            'paciente_id.exists' => 'El paciente seleccionado no existe.',
 
             'rut_empresa.regex' => 'El RUT de la empresa no tiene un formato válido (ej: 76.543.210-K).',
 
-            'detalles.*.receta_detalle_id.exists' =>
-                'El detalle de receta seleccionado no existe.',
+            'detalles.*.receta_detalle_id.exists' => 'El detalle de receta seleccionado no existe.',
         ]);
     }
 
@@ -554,9 +528,7 @@ class VentaController extends Controller
     private function obtenerConveniosParaJs(): array
     {
         return Convenio::where('activo', true)
-            ->with(
-                'coberturas:id,convenio_id,producto_id,copago_pct,copago_fijo'
-            )
+            ->with('coberturas:id,convenio_id,producto_id,copago_pct,copago_fijo')
             ->get()
             ->mapWithKeys(function (Convenio $convenio) {
                 return [
@@ -604,6 +576,8 @@ class VentaController extends Controller
                 });
         };
 
+        $promocionesPorProducto = Promocion::query()->vigentes()->get()->groupBy('producto_id');
+
         return Producto::activos()
             ->whereHas('stock', $stockVendible)
             ->with([
@@ -616,7 +590,7 @@ class VentaController extends Controller
             ], 'cantidad')
             ->orderBy('nombre')
             ->get()
-            ->map(function (Producto $producto) {
+            ->map(function (Producto $producto) use ($promocionesPorProducto) {
                 $precio = $producto->precios->first();
 
                 return [
@@ -631,6 +605,8 @@ class VentaController extends Controller
                     'requiere_receta' => (bool) $producto->requiere_receta,
                     'tipo_receta' => $producto->tipo_receta,
                     'codigo_barra' => $producto->codigo_barra,
+                    'promociones' => ($promocionesPorProducto->get($producto->id) ?? collect())
+                        ->map(fn ($p) => ['id' => $p->id,'nombre' => $p->nombre,'tipo' => $p->tipo,'valor' => (float) $p->valor,'solo_con_rut' => (bool) $p->solo_con_rut,])->values()->all(),
                 ];
             })
             ->filter(fn ($producto) =>
@@ -643,9 +619,7 @@ class VentaController extends Controller
 
     private function obtenerPacienteYConvenio(?int $pacienteId): array
     {
-        if (!$pacienteId) {
-            return [null, null];
-        }
+        if (!$pacienteId) {return [null, null];}
 
         $paciente = Paciente::query()
             ->whereKey($pacienteId)
@@ -781,10 +755,10 @@ class VentaController extends Controller
         $stocksPorProducto,
         $ubicacionesPorProducto,
         ?Convenio $convenio,
-        $recetasDispensadas
+        $recetasDispensadas,
+        $promociones
     ): array {
         $ahora = now();
-
         $detallesVenta = [];
 
         $subtotalVentaCentavos = 0;
@@ -803,18 +777,17 @@ class VentaController extends Controller
 
             if (!$precio) {
                 throw ValidationException::withMessages([
-                    'detalles' =>
-                        "No existe un precio vigente para {$producto->nombre}.",
+                    'detalles' => "No existe un precio vigente para {$producto->nombre}.",
                 ]);
             }
 
-            $precioNormalCentavos =
-                (int) round((float) $precio->precio_neto * 100);
-                if ($precioNormalCentavos <= 0) {
-                    throw ValidationException::withMessages([
-                        'detalles' => "El precio de {$producto->nombre} no es válido.",
-                    ]);
-                }
+            $precioNormalCentavos = (int) round((float) $precio->precio_neto * 100);
+
+            if ($precioNormalCentavos <= 0) {
+                throw ValidationException::withMessages([
+                    'detalles' => "El precio de {$producto->nombre} no es válido.",
+                ]);
+            }
 
             $beneficio = $this->calcularBeneficioConvenio(
                 $convenio,
@@ -822,26 +795,25 @@ class VentaController extends Controller
                 $precioNormalCentavos
             );
 
-            $precioPacienteCentavos =
-                $beneficio['precio_final_centavos'];
+            $aplicarPromocion = (bool) ($detalle['aplicar_promocion'] ?? true);
 
-            $descuentoPct =
-                $beneficio['descuento_pct'];
+            $plan = $this->calcularPlanPrecios(
+                $precioNormalCentavos,
+                $cantidadSolicitada,
+                $beneficio,
+                $aplicarPromocion ? $promociones->get($productoId, collect()) : collect()
+            );
 
-            $stocksProducto =
-                $stocksPorProducto->get($productoId, collect());
+            $stocksProducto = $stocksPorProducto->get($productoId, collect());
 
-            if (
-                (int) $stocksProducto->sum('cantidad')
-                < $cantidadSolicitada
-            ) {
+            if ((int) $stocksProducto->sum('cantidad') < $cantidadSolicitada) {
                 throw ValidationException::withMessages([
-                    'detalles' =>
-                        "Stock insuficiente de {$producto->nombre} en {$ubicacionVenta->nombre}.",
+                    'detalles' => "Stock insuficiente de {$producto->nombre} en {$ubicacionVenta->nombre}.",
                 ]);
             }
 
             $cantidadRestante = $cantidadSolicitada;
+            $unidadesAsignadas = 0;
 
             foreach ($stocksProducto as $stock) {
 
@@ -849,47 +821,39 @@ class VentaController extends Controller
                     break;
                 }
 
-                $cantidadLote = min(
-                    $cantidadRestante,
-                    (int) $stock->cantidad
+                $cantidadLote = min($cantidadRestante, (int) $stock->cantidad);
+
+                $subtotalNormalCentavos = $precioNormalCentavos * $cantidadLote;
+
+                // Suma el precio real de las unidades que van en este lote.
+                $subtotalConBeneficioCentavos = (int) array_sum(
+                    array_slice($plan['precios'], $unidadesAsignadas, $cantidadLote)
                 );
+                $unidadesAsignadas += $cantidadLote;
 
-                $subtotalNormalCentavos =
-                    $precioNormalCentavos * $cantidadLote;
+                $descuentoMontoCentavos = $subtotalNormalCentavos - $subtotalConBeneficioCentavos;
 
-                $subtotalConBeneficioCentavos =
-                    $precioPacienteCentavos * $cantidadLote;
+                $descuentoPctFila = $plan['descuento_pct']
+                    ?? round(($descuentoMontoCentavos / $subtotalNormalCentavos) * 100, 2);
 
-                $descuentoMontoCentavos =
-                    $subtotalNormalCentavos
-                    - $subtotalConBeneficioCentavos;
-
-                $impuestoCentavos = (int) round(
-                    $subtotalConBeneficioCentavos * 0.19
-                );
-
-                $totalLineaCentavos =
-                    $subtotalConBeneficioCentavos
-                    + $impuestoCentavos;
+                $impuestoCentavos = (int) round($subtotalConBeneficioCentavos * 0.19);
+                $totalLineaCentavos = $subtotalConBeneficioCentavos + $impuestoCentavos;
 
                 $detallesVenta[] = [
                     'venta_id' => $venta->id,
                     'producto_id' => $productoId,
                     'lote_id' => $stock->lote_id,
                     'receta_detalle_id' => $recetasDispensadas->get($productoId),
+                    'promocion_id' => $plan['promocion_id'],
                     'cantidad' => $cantidadLote,
 
                     // Precio histórico normal utilizado en esta venta.
-                    'precio_unitario' =>
-                        $precioNormalCentavos / 100,
+                    'precio_unitario' => $precioNormalCentavos / 100,
 
-                    'descuento_pct' => $descuentoPct,
-                    'subtotal' =>
-                        $subtotalConBeneficioCentavos / 100,
-                    'impuesto' =>
-                        $impuestoCentavos / 100,
-                    'total' =>
-                        $totalLineaCentavos / 100,
+                    'descuento_pct' => $descuentoPctFila,
+                    'subtotal' => $subtotalConBeneficioCentavos / 100,
+                    'impuesto' => $impuestoCentavos / 100,
+                    'total' => $totalLineaCentavos / 100,
                     'created_at' => $ahora,
                     'updated_at' => $ahora,
                 ];
@@ -905,17 +869,10 @@ class VentaController extends Controller
                     "Venta #{$venta->numero_venta}"
                 );
 
-                $subtotalVentaCentavos +=
-                    $subtotalNormalCentavos;
-
-                $descuentoVentaCentavos +=
-                    $descuentoMontoCentavos;
-
-                $impuestoVentaCentavos +=
-                    $impuestoCentavos;
-
-                $totalVentaCentavos +=
-                    $totalLineaCentavos;
+                $subtotalVentaCentavos += $subtotalNormalCentavos;
+                $descuentoVentaCentavos += $descuentoMontoCentavos;
+                $impuestoVentaCentavos += $impuestoCentavos;
+                $totalVentaCentavos += $totalLineaCentavos;
 
                 $cantidadRestante -= $cantidadLote;
             }
@@ -923,7 +880,6 @@ class VentaController extends Controller
 
         return [
             'detalles' => $detallesVenta,
-
             'subtotal' => $subtotalVentaCentavos,
             'descuento' => $descuentoVentaCentavos,
             'impuesto' => $impuestoVentaCentavos,
@@ -1075,5 +1031,61 @@ class VentaController extends Controller
             'descuento_pct' =>
                 round($descuentoPct, 2),
         ];
+    }
+
+    private function obtenerPromocionesVigentes(array $productoIds, bool $hayPaciente)
+    {
+        return Promocion::query()
+            ->vigentes()
+            ->whereIn('producto_id', $productoIds)
+            ->when(! $hayPaciente, fn ($q) => $q->where('solo_con_rut', false))
+            ->get()
+            ->groupBy('producto_id');
+    }
+
+    /**
+     * Precio de CADA unidad de la línea, en centavos, eligiendo lo más
+     * conveniente para el cliente entre convenio y promociones (sin sumarlos).
+     */
+    private function calcularPlanPrecios(
+        int $precioNormal,
+        int $cantidad,
+        array $beneficioConvenio,
+        $promociones
+    ): array {
+        $mejor = [
+            'precios' => array_fill(0, $cantidad, $beneficioConvenio['precio_final_centavos']),
+            'descuento_pct' => $beneficioConvenio['descuento_pct'],
+            'promocion_id' => null,
+        ];
+        $mejorTotal = $beneficioConvenio['precio_final_centavos'] * $cantidad;
+
+        foreach ($promociones as $promocion) {
+            if ($promocion->tipo === 'porcentaje') {
+                $pct = max(0, min(100, (float) $promocion->valor));
+                $precios = array_fill(0, $cantidad, (int) round($precioNormal * (1 - $pct / 100)));
+                $pctFila = round($pct, 2);
+            } else {
+                $segunda = min($precioNormal, max(0, (int) round((float) $promocion->valor * 100)));
+                $precios = [];
+                for ($i = 1; $i <= $cantidad; $i++) {
+                    $precios[] = ($i % 2 === 0) ? $segunda : $precioNormal;
+                }
+                $pctFila = null; // se calcula por fila según las unidades de cada lote
+            }
+
+            $total = array_sum($precios);
+
+            if ($total < $mejorTotal) {
+                $mejorTotal = $total;
+                $mejor = [
+                    'precios' => $precios,
+                    'descuento_pct' => $pctFila,
+                    'promocion_id' => $promocion->id,
+                ];
+            }
+        }
+
+        return $mejor;
     }
 }

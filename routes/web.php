@@ -19,6 +19,7 @@ use App\Http\Controllers\ConvenioController;
 use App\Http\Controllers\RecetaController;
 use App\Http\Controllers\MedicoController;
 use App\Http\Controllers\NotificacionController;
+use App\Http\Controllers\PromocionController;
 
 
 // Página principal
@@ -167,14 +168,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::middleware('role:Administrador|Químico Farmacéutico')->group(function () {
 
-        Route::get('/convenios', [ConvenioController::class, 'index'])
-            ->name('convenios.index');
+        Route::get('/convenios', [ConvenioController::class, 'index'])->name('convenios.index');
 
-        Route::get('/convenios/crear', [ConvenioController::class, 'create'])
-            ->name('convenios.create');
+        Route::get('/convenios/crear', [ConvenioController::class, 'create'])->name('convenios.create');
 
-        Route::post('/convenios', [ConvenioController::class, 'store'])
-            ->name('convenios.store');
+        Route::post('/convenios', [ConvenioController::class, 'store'])->name('convenios.store');
 
         Route::get('/convenios/{convenio}/editar', [ConvenioController::class, 'edit'])
             ->whereNumber('convenio')
@@ -184,20 +182,24 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->whereNumber('convenio')
             ->name('convenios.update');
 
-        Route::post(
-            '/convenios/{convenio}/coberturas',
-            [ConvenioController::class, 'guardarCobertura']
-        )
+        Route::post('/convenios/{convenio}/coberturas',[ConvenioController::class, 'guardarCobertura'])
             ->whereNumber('convenio')
             ->name('convenios.coberturas.store');
 
-        Route::delete(
-            '/convenios/{convenio}/coberturas/{cobertura}',
-            [ConvenioController::class, 'eliminarCobertura']
-        )
+        Route::delete('/convenios/{convenio}/coberturas/{cobertura}',[ConvenioController::class, 'eliminarCobertura'])
             ->whereNumber('convenio')
             ->whereNumber('cobertura')
             ->name('convenios.coberturas.destroy');
+
+        Route::get('/promociones', [PromocionController::class, 'index'])->name('promociones.index');
+        Route::get('/promociones/crear', [PromocionController::class, 'create'])->name('promociones.create');
+        Route::post('/promociones', [PromocionController::class, 'store'])->name('promociones.store');
+        Route::get('/promociones/{promocion}/editar', [PromocionController::class, 'edit'])
+            ->whereNumber('promocion')->name('promociones.edit');
+        Route::put('/promociones/{promocion}', [PromocionController::class, 'update'])
+            ->whereNumber('promocion')->name('promociones.update');
+        Route::delete('/promociones/{promocion}', [PromocionController::class, 'destroy'])
+            ->whereNumber('promocion')->name('promociones.destroy');
     });
 });
 
