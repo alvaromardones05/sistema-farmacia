@@ -3,27 +3,27 @@
 @section('title', 'Nueva venta')
 
 @section('content')
-@include('inventario._styles')
+
 
 <style>
     /* ================= ESTILOS EXACTOS DEL POS ================= */
     :root {
         --bg: var(--page-bg, #f4f6fa);
-        --surface: var(--surface, #fff);
-        --border: var(--border, #e5e9f0);
-        --border-strong: var(--border-2, #d3dae5);
-        --text: var(--text, #0f172a);
-        --text-muted: var(--text-muted, #64748b);
-        --text-soft: var(--text-soft, #94a3b8);
-        --primary: var(--primary, #4f46e5);
-        --primary-soft: var(--primary-soft, #eef2ff);
-        --primary-hover: var(--primary-hover, #4338ca);
-        --success: var(--success, #059669);
-        --success-soft: var(--success-soft, #ecfdf5);
-        --warning: var(--warning, #d97706);
-        --warning-soft: var(--warning-soft, #fffbeb);
-        --danger: var(--danger, #dc2626);
-        --danger-soft: var(--danger-soft, #fef2f2);
+        --pos-surface: var(--surface, #fff);
+        --pos-border: var(--border, #e5e9f0);
+        --pos-border-strong: var(--border-2, #d3dae5);
+        --pos-text: var(--text, #0f172a);
+        --pos-text-muted: var(--text-muted, #64748b);
+        --pos-text-soft: var(--text-soft, #94a3b8);
+        --pos-primary: var(--primary, #4f46e5);
+        --pos-primary-soft: var(--primary-soft, #eef2ff);
+        --pos-primary-hover: var(--primary-hover, #4338ca);
+        --pos-success: var(--success, #059669);
+        --pos-success-soft: var(--success-soft, #ecfdf5);
+        --pos-warning: var(--warning, #d97706);
+        --pos-warning-soft: var(--warning-soft, #fffbeb);
+        --pos-danger: var(--danger, #dc2626);
+        --pos-danger-soft: var(--danger-soft, #fef2f2);
 
         --radius-sm: 10px;
         --radius: 14px;
@@ -33,18 +33,30 @@
     }
 
     /* 1. FIJAMOS LA ALTURA DEL CONTENEDOR PRINCIPAL PARA QUE NO SE ESTIRE */
-    .pos-container {
-        background: var(--bg);
-        font-family: 'Inter', system-ui, sans-serif;
-        font-size: 16px;
+    /* Superficies */
+    background: var(--surface);
+    color: var(--text);
+    border-color: var(--border);
+
+    /* Textos secundarios */
+    color: var(--text-muted);
+
+    /* Elementos principales */
+    background: var(--primary);
+    color: var(--text);
+
+    /* Estados */
+    background: var(--success-soft);
+    color: var(--success);
+
+    .products-panel,
+    .cart-panel,
+    .card-pos {
+        min-width: 0;
+        background: var(--surface);
         color: var(--text);
-        margin: -1.5rem;
-        padding: 1.5rem;
-        height: 100vh; /* Antes era min-height */
-        max-height: 100vh;
-        overflow: hidden; /* Evita que la página entera scrollee */
-        display: flex;
-        flex-direction: column;
+        border: 1px solid var(--border);
+        border-radius: 12px;
     }
 
     .pos-layout {
@@ -289,6 +301,96 @@
             display: flex; align-items: center; justify-content: center;
         }
         .prod-card:hover .pc-add { background: var(--primary); color: #fff; }
+
+        /* ========================================
+           DISTRIBUCIÓN PRINCIPAL DEL POS
+        ======================================== */
+
+        .contenido:has(.pos-shell) {
+            width: 100%;
+            max-width: none;
+            padding: 1rem 1.25rem;
+        }
+
+        .pos-container {
+            width: 100%;
+            min-width: 0;
+        }
+
+        .pos-shell {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 380px;
+            gap: 1rem;
+            width: 100%;
+            min-width: 0;
+            min-height: 540px;
+            height: calc(100vh - var(--topbar-height, 70px) - 2rem);
+        }
+
+        .pos-main,
+        .pos-side {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            min-width: 0;
+            min-height: 0;
+        }
+
+        .pos-main {
+            overflow: hidden;
+        }
+
+        .pos-side {
+            overflow-y: auto;
+            padding-right: 3px;
+        }
+
+        .products-panel,
+        .cart-panel,
+        .card-pos {
+            min-width: 0;
+            background: var(--pos-surface);
+            border: 1px solid var(--pos-border);
+            border-radius: 12px;
+        }
+
+        /* ========================================
+           RESPONSIVE
+        ======================================== */
+
+        @media (max-width: 1100px) {
+            .pos-shell {
+                grid-template-columns: minmax(0, 1fr) 330px;
+            }
+        }
+
+        @media (max-width: 850px) {
+            .contenido:has(.pos-shell) {
+                padding: 0.75rem;
+            }
+
+            .pos-shell {
+                display: flex;
+                flex-direction: column;
+                height: auto;
+                min-height: 0;
+            }
+
+            .pos-main,
+            .pos-side {
+                overflow: visible;
+            }
+        }
+
+        @media (max-width: 576px) {
+            .pos-shell {
+                gap: 0.75rem;
+            }
+
+            .pos-side {
+                padding-right: 0;
+            }
+        }
 </style>
 
 <div class="container-fluid px-0 inventario-modulo">
@@ -402,7 +504,10 @@
                         <section class="cart-panel">
                             <div class="cart-header">
                                 <h3><i class="bi bi-cart3 text-primary"></i> Carro de Venta</h3>
-                                <span id="cartCount" style="font-size: 0.9rem; background: var(--primary-soft); color: var(--primary); padding: 0.25rem 0.75rem; border-radius: 12px; font-weight: 700;">0 ítems</span>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span id="cartRecetas" class="badge d-none"></span>
+                                    <span id="cartCount" style="font-size: 0.9rem; background: var(--primary-soft); color: var(--primary); padding: 0.25rem 0.75rem; border-radius: 12px; font-weight: 700;">0 ítems</span>
+                                </div>
                             </div>
                             <div class="cart-items" id="cartItems"></div>
                             <div class="empty-cart" id="emptyCart">
@@ -417,7 +522,6 @@
 
                         <div class="pos-side-scroll">
 
-                            {{-- Cliente + descuentos --}}
                             <div class="card-pos">
                                 <div class="client-box" id="clientBox">
                                     <div class="client-avatar"><i class="bi bi-person"></i></div>
@@ -428,6 +532,12 @@
                                     </div>
                                     <button type="button" class="btn-text" id="btn-toggle-rut">Buscar (F3)</button>
                                 </div>
+
+                                @can('gestionar_recetas')
+                                    <button type="button" class="btn btn-link btn-sm p-0 mt-1 d-none" id="btn-recetas-paciente" onclick="abrirRecetasPaciente()">
+                                        <i class="bi bi-file-medical"></i> Recetas del paciente (<span id="cnt-recetas-paciente">0</span>)
+                                    </button>
+                                @endcan
 
                                 <div id="wrapper-buscar-rut" class="mt-2 d-none">
                                     <div class="d-flex gap-2">
@@ -450,52 +560,8 @@
                                 </div>
                             </div>
 
-                            {{-- Recetas --}}
-                            <div class="card-pos" id="recetas-tarjeta" @can('gestionar_recetas') data-registro-url="{{ route('recetas.create') }}" @endcan>
-                                <div class="prescription-box">
-                                    <div class="prescription-icon" id="presc-icon"><i class="bi bi-file-medical"></i></div>
-                                    <div class="prescription-info">
-                                        <div class="prescription-title" id="presc-title">Sin receta</div>
-                                        <div class="prescription-desc" id="recetas-resumen">No requerida</div>
-                                    </div>
-                                    <button type="button" class="btn-text" id="btn-toggle-recetas">Gestionar (F4)</button>
-                                </div>
-
-                                <div id="recetas-mensaje" class="small text-warning mt-1" role="status" aria-live="polite"></div>
-
-                                <div id="panel-recetas-detalle" class="mt-2 border-top pt-2 d-none">
-                                    <p id="recetas-paciente" class="small text-muted mb-2" role="status" aria-live="polite">Selecciona un paciente para consultar o registrar sus recetas.</p>
-                                    @can('gestionar_recetas')
-                                        <div id="recetas-acciones" class="d-flex flex-wrap gap-2 mb-2 d-none">
-                                            <button type="button" id="ver-recetas-paciente" class="btn btn-sm btn-outline-primary" aria-expanded="false">Ver recetas</button>
-                                            <a id="registrar-receta-paciente" class="btn btn-sm btn-outline-secondary">+ Registrar receta</a>
-                                        </div>
-                                        <div id="recetas-paciente-panel" class="mb-2" hidden>
-                                            <h2 id="recetas-paciente-titulo" class="h6" tabindex="-1">Recetas registradas</h2>
-                                            <div id="recetas-paciente-lista"></div>
-                                        </div>
-                                    @endcan
-                                    <div id="recetas-productos"></div>
-
-                                    <div id="receta-producto-bloque" class="mt-3 p-3 bg-light rounded" hidden>
-                                        <h2 id="receta-producto-titulo" class="h6">Buscar receta</h2>
-                                        <p id="receta-producto-aviso" class="small text-muted" role="status"></p>
-                                        <select id="receta-producto" class="form-select form-select-sm mb-2"></select>
-                                        <p id="receta-producto-info" class="small text-muted"></p>
-                                        <div class="d-flex flex-wrap gap-2">
-                                            <button type="button" id="asociar-receta" class="btn btn-primary btn-sm">Seleccionar</button>
-                                            @can('gestionar_recetas')
-                                                <a id="registrar-receta" href="{{ route('recetas.create') }}" class="btn btn-outline-secondary btn-sm">Registrar nueva</a>
-                                            @endcan
-                                            <button type="button" id="cerrar-busqueda-receta" class="btn btn-link btn-sm text-muted p-0 ms-auto">Cerrar</button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
                         </div>
 
-                        {{-- Cobro: siempre visible --}}
                         <div class="card-pos checkout-panel">
                             <div>
                                 <div class="totals-row">
@@ -562,26 +628,30 @@
                 </div>
             </form>
 
-            {{-- NUEVO MODAL DE RECETAS (BLOQUEANTE) --}}
-            <div class="modal fade" id="modalRecetas" tabindex="-1" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+            {{-- MODAL DE RECETAS --}}
+            <div class="modal fade" id="modalRecetas" tabindex="-1" aria-hidden="true">
                 <div class="modal-dialog modal-dialog-centered modal-lg">
                     <div class="modal-content" style="border-radius: var(--radius-lg); border: none; box-shadow: var(--shadow-lg);">
                         <div class="modal-header border-0 pb-0">
-                            <h5 class="modal-title fw-bold" id="modalRecetasTitulo">Seleccionar Receta</h5>
+                            <h5 class="modal-title fw-bold" id="modalRecetasTitulo">Recetas</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                         </div>
                         <div class="modal-body">
-                            <p class="text-muted mb-4" id="modalRecetasAviso"></p>
+                            <p class="text-muted mb-3" id="modalRecetasAviso"></p>
                             <div class="row g-3" id="modalRecetasLista"></div>
                         </div>
                         <div class="modal-footer border-0 pt-0 d-flex justify-content-between">
-                            <button type="button" class="btn btn-outline-danger" onclick="cancelarReceta()">
-                                <i class="bi bi-x-circle me-1"></i> Cancelar y quitar producto
+                            <button type="button" class="btn btn-outline-secondary" onclick="actualizarRecetas()">
+                                <i class="bi bi-arrow-clockwise me-1"></i> Actualizar recetas
                             </button>
-                            @can('gestionar_recetas')
-                                <a href="#" id="modalBtnRegistrar" class="btn btn-outline-primary" target="_blank">
-                                    <i class="bi bi-plus-circle me-1"></i> Registrar nueva receta
-                                </a>
-                            @endcan
+                            <div class="d-flex gap-2">
+                                @can('gestionar_recetas')
+                                    <a href="#" id="modalBtnRegistrar" class="btn btn-outline-primary" target="_blank" rel="noopener">
+                                        <i class="bi bi-plus-circle me-1"></i> Registrar nueva receta
+                                    </a>
+                                @endcan
+                                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cerrar</button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -593,6 +663,8 @@
                 const pacientes = @json($pacientesParaJs);
                 const recetasDisponibles = @json($recetasParaJs);
                 const recetasPaciente = @json($recetasPacienteParaJs);
+                const puedeGestionarRecetas = @json(auth()->user()->can('gestionar_recetas'));
+                const urlRecetasCrear = @json(auth()->user()->can('gestionar_recetas') ? route('recetas.create') : null);
 
                 const pacienteInput = document.getElementById('paciente_id');
                 const pacienteRutInput = document.getElementById('paciente-rut');
@@ -601,21 +673,11 @@
                 const productoSelect = document.getElementById('producto-select');
                 const searchInput = document.getElementById('searchInput');
                 const productList = document.getElementById('productList');
-
-                const recetaProducto = document.getElementById('receta-producto');
-                const bloqueReceta = document.getElementById('receta-producto-bloque');
-                const recetasMensaje = document.getElementById('recetas-mensaje');
-                const recetasResumen = document.getElementById('recetas-resumen');
-                const recetasTarjeta = document.getElementById('recetas-tarjeta');
-                const recetasProductos = document.getElementById('recetas-productos');
-                const recetasPacientePanel = document.getElementById('recetas-paciente-panel');
-                const verRecetasPaciente = document.getElementById('ver-recetas-paciente');
-                const asociarReceta = document.getElementById('asociar-receta');
+                const btnRecetasPaciente = document.getElementById('btn-recetas-paciente');
 
                 let indiceReceta = null;
                 let pacienteRecetas = pacienteInput.value;
                 let selectedPaymentMethod = null;
-                let productoPendiente = null;
                 let convenioAplicado = false;
                 let soloPromos = false;
                 const promosCache = new Map();
@@ -634,26 +696,17 @@
                 const totIva = document.getElementById('totIva');
 
                 function mostrarModalRecetas() {
-                    const el = document.getElementById('modalRecetas');
-                    let modal = bootstrap.Modal.getInstance(el);
-                    if (!modal) {
-                        modal = new bootstrap.Modal(el, {
-                            backdrop: 'static',
-                            keyboard: false
-                        });
-                    }
-                    modal.show();
+                    bootstrap.Modal.getOrCreateInstance(document.getElementById('modalRecetas')).show();
                 }
 
                 function cerrarModalRecetas() {
-                    const el = document.getElementById('modalRecetas');
-                    const modal = bootstrap.Modal.getInstance(el);
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('modalRecetas'));
                     if (modal) modal.hide();
                 }
 
                 function urlRegistroReceta(item = null) {
-                    if (!recetasTarjeta.dataset.registroUrl) return '#';
-                    const url = new URL(recetasTarjeta.dataset.registroUrl, window.location.origin);
+                    if (!urlRecetasCrear) return '#';
+                    const url = new URL(urlRecetasCrear, window.location.origin);
                     if (pacienteInput.value) url.searchParams.set('paciente_id', pacienteInput.value);
                     if (item) url.searchParams.set('producto_id', item.producto_id);
                     url.searchParams.set('origen', 'venta');
@@ -691,7 +744,6 @@
                         const tipoReceta = opt.dataset.tipoReceta;
                         const promos = promosDeProducto(opt.value);
 
-                        // Si hay una promoción en % activa para este cliente, se muestra el precio ya rebajado.
                         const mejorPct = promos
                             .filter(p => p.tipo === 'porcentaje' && (!p.solo_con_rut || hayPaciente))
                             .sort((a, b) => b.valor - a.valor)[0];
@@ -732,13 +784,198 @@
                 function normalizarRut(rut) { return String(rut).replace(/[.\-\s]/g, '').toUpperCase(); }
                 function obtenerPacienteActual() { return pacientes.find(p => String(p.id) === pacienteInput.value) ?? null; }
 
+                // ===================== RECETAS =====================
+
                 function recetasParaProducto(productoId, tipo) {
                     return recetasDisponibles.filter(r => String(r.paciente_id) === pacienteInput.value
                         && String(r.producto_id) === String(productoId)
                         && (tipo === 'ninguna' || r.tipo === tipo));
                 }
-                function recetaDeItem(item) { return recetasParaProducto(item.producto_id, item.tipo_receta).find(r => String(r.id) === String(item.receta_detalle_id)); }
-                function recetaValidaItem(item) { const receta = recetaDeItem(item); return !!receta && item.cantidad <= receta.disponible; }
+                function recetasValidasItem(item) {
+                    return recetasParaProducto(item.producto_id, item.tipo_receta).filter(r => r.disponible >= item.cantidad);
+                }
+                function recetaDeItem(item) {
+                    return recetasParaProducto(item.producto_id, item.tipo_receta).find(r => String(r.id) === String(item.receta_detalle_id));
+                }
+                function recetaValidaItem(item) {
+                    const receta = recetaDeItem(item);
+                    return !!receta && item.cantidad <= receta.disponible;
+                }
+
+                // Si hay exactamente una receta válida, se asocia sola.
+                function autoAsociarRecetas() {
+                    carrito.forEach(item => {
+                        if (!item.requiere_receta || recetaValidaItem(item)) return;
+                        const validas = recetasValidasItem(item);
+                        item.receta_detalle_id = validas.length === 1 ? validas[0].id : null;
+                    });
+                }
+
+                function motivoSinReceta(item) {
+                    const delProducto = recetasDisponibles.filter(r =>
+                        String(r.paciente_id) === pacienteInput.value &&
+                        String(r.producto_id) === String(item.producto_id));
+
+                    if (!delProducto.length) return 'el paciente no tiene recetas vigentes para este producto';
+
+                    const tipoOk = delProducto.filter(r => item.tipo_receta === 'ninguna' || r.tipo === item.tipo_receta);
+                    if (!tipoOk.length) return `hay recetas de tipo "${delProducto[0].tipo}" y se requiere "${item.tipo_receta}"`;
+
+                    const maxDisp = Math.max(...tipoOk.map(r => Number(r.disponible)));
+                    return `la receta tiene saldo para ${maxDisp} unidad(es) y el carro lleva ${item.cantidad}`;
+                }
+
+                function enfocarCliente() {
+                    document.getElementById('wrapper-buscar-rut').classList.remove('d-none');
+                    pacienteRutInput.focus();
+                }
+
+                function chipReceta(item, index) {
+                    const base = 'display:inline-flex;flex-wrap:wrap;align-items:center;gap:.4rem;margin-top:.4rem;padding:.2rem .6rem;border-radius:8px;font-size:.75rem;';
+                    const boton = (texto, accion) => `<button type="button" class="btn btn-sm btn-light py-0 px-2" style="font-size:.72rem;" onclick="${accion}">${texto}</button>`;
+
+                    if (recetaValidaItem(item)) {
+                        const r = recetaDeItem(item);
+                        const hayOtras = recetasValidasItem(item).length > 1;
+                        return `<div style="${base}background:var(--success-soft);color:var(--success);"><i class="bi bi-check-circle-fill"></i> Receta #${esc(r.numero)} · quedan ${r.disponible}${hayOtras ? ' ' + boton('Cambiar', `abrirSelectorReceta(${index})`) : ''}</div>`;
+                    }
+
+                    if (!obtenerPacienteActual()) {
+                        return `<div style="${base}background:var(--surface-3);color:var(--text-muted);"><i class="bi bi-person"></i> Requiere receta · identifica al cliente ${boton('Buscar (F3)', 'enfocarCliente()')}</div>`;
+                    }
+
+                    const validas = recetasValidasItem(item);
+                    if (validas.length) {
+                        return `<div style="${base}background:var(--warning-soft);color:var(--warning);"><i class="bi bi-exclamation-triangle-fill"></i> Falta receta ${boton(`Elegir (${validas.length})`, `abrirSelectorReceta(${index})`)}</div>`;
+                    }
+
+                    const registrar = puedeGestionarRecetas
+                        ? `<a class="btn btn-sm btn-light py-0 px-2" style="font-size:.72rem;" href="${esc(urlRegistroReceta(item))}" target="_blank" rel="noopener">Registrar</a>`
+                        : '';
+                    return `<div style="${base}background:var(--danger-soft);color:var(--danger);"><i class="bi bi-file-earmark-x"></i> Sin receta válida: ${esc(motivoSinReceta(item))} ${registrar} ${boton('<i class="bi bi-arrow-clockwise"></i> Actualizar', 'actualizarRecetas()')}</div>`;
+                }
+
+                function actualizarChipRecetas() {
+                    const chip = document.getElementById('cartRecetas');
+                    const conReceta = carrito.filter(i => i.requiere_receta);
+                    if (!conReceta.length) { chip.className = 'badge d-none'; return; }
+                    const listas = conReceta.filter(i => recetaValidaItem(i)).length;
+                    chip.className = 'badge ' + (listas === conReceta.length ? 'bg-success' : 'bg-warning');
+                    chip.textContent = `Recetas ${listas}/${conReceta.length}`;
+                }
+
+                function abrirSelectorReceta(index) {
+                    const item = carrito[index];
+                    if (!item?.requiere_receta) return;
+
+                    const paciente = obtenerPacienteActual();
+                    if (!paciente) { enfocarCliente(); return; }
+
+                    indiceReceta = index;
+                    const validas = recetasValidasItem(item);
+
+                    document.getElementById('modalRecetasTitulo').textContent = `Receta para ${item.nombre}`;
+                    document.getElementById('modalRecetasAviso').textContent = `Paciente: ${paciente.nombre} · Cantidad requerida: ${item.cantidad}`;
+
+                    const registrar = document.getElementById('modalBtnRegistrar');
+                    if (registrar) registrar.href = urlRegistroReceta(item);
+
+                    const lista = document.getElementById('modalRecetasLista');
+                    lista.replaceChildren();
+
+                    if (!validas.length) {
+                        const vacio = document.createElement('div');
+                        vacio.className = 'col-12 text-center py-4 text-muted';
+                        const ico = document.createElement('i');
+                        ico.className = 'bi bi-file-earmark-x fs-1 d-block mb-2';
+                        const txt = document.createElement('div');
+                        txt.textContent = `Sin receta válida: ${motivoSinReceta(item)}. Si la acabas de registrar o aprobar, usa "Actualizar recetas".`;
+                        vacio.append(ico, txt);
+                        lista.appendChild(vacio);
+                    } else {
+                        validas.forEach(r => {
+                            const elegida = String(r.id) === String(item.receta_detalle_id);
+                            lista.insertAdjacentHTML('beforeend', `
+                                <div class="col-md-6">
+                                    <div class="tarjeta-receta p-3 ${elegida ? 'border border-success' : ''}" onclick="asociarRecetaDesdeModal('${r.id}')">
+                                        <div class="d-flex justify-content-between align-items-start mb-2">
+                                            <h6 class="fw-bold mb-0 text-primary">#${esc(r.numero)}</h6>
+                                            <span class="badge bg-success">${r.disponible} disp.</span>
+                                        </div>
+                                        <p class="small text-muted mb-1">Emisión: ${esc(r.emision)}</p>
+                                        <p class="small text-muted mb-0">Vence: ${esc(r.vencimiento)}</p>
+                                    </div>
+                                </div>
+                            `);
+                        });
+                    }
+
+                    mostrarModalRecetas();
+                }
+
+                function abrirRecetasPaciente() {
+                    const paciente = obtenerPacienteActual();
+                    if (!paciente) { enfocarCliente(); return; }
+
+                    indiceReceta = null;
+                    document.getElementById('modalRecetasTitulo').textContent = `Recetas de ${paciente.nombre}`;
+                    document.getElementById('modalRecetasAviso').textContent = 'Recetas registradas del paciente.';
+
+                    const registrar = document.getElementById('modalBtnRegistrar');
+                    if (registrar) registrar.href = urlRegistroReceta();
+
+                    const lista = document.getElementById('modalRecetasLista');
+                    lista.replaceChildren();
+
+                    const recetas = recetasPaciente.filter(r => String(r.paciente_id) === pacienteInput.value);
+
+                    if (!recetas.length) {
+                        lista.innerHTML = `<div class="col-12 text-center py-4 text-muted"><i class="bi bi-file-earmark-x fs-1 d-block mb-2"></i>Este paciente no tiene recetas registradas.</div>`;
+                    } else {
+                        recetas.forEach(r => {
+                            lista.insertAdjacentHTML('beforeend', `
+                                <div class="col-md-6">
+                                    <div class="tarjeta-receta p-3">
+                                        <div class="d-flex justify-content-between align-items-start mb-2">
+                                            <h6 class="fw-bold mb-0 text-primary">#${esc(r.numero)}</h6>
+                                            <span class="badge ${r.disponible ? 'bg-success' : 'bg-secondary'}">${r.disponible ? 'Con saldo' : 'Sin saldo'}</span>
+                                        </div>
+                                        <p class="small text-muted mb-1">Estado: ${esc(r.estado)}</p>
+                                        <p class="small text-muted mb-1">Emisión: ${esc(r.emision)} · Vence: ${esc(r.vencimiento)}</p>
+                                        <p class="small text-muted mb-1">${esc(r.medico)}</p>
+                                        <a class="small" href="${esc(r.url)}" target="_blank" rel="noopener">Ver receta</a>
+                                    </div>
+                                </div>
+                            `);
+                        });
+                    }
+
+                    mostrarModalRecetas();
+                }
+
+                function asociarRecetaDesdeModal(recetaId) {
+                    const item = carrito[indiceReceta];
+                    if (!item) return;
+                    item.receta_detalle_id = recetaId;
+                    cerrarModalRecetas();
+                    renderCarrito();
+                    searchInput.focus();
+                }
+
+                // F4 y el submit: atiende el primer producto con receta pendiente.
+                function atenderReceta() {
+                    const idx = carrito.findIndex(i => i.requiere_receta && !recetaValidaItem(i));
+                    if (idx >= 0) { abrirSelectorReceta(idx); return; }
+                    if (puedeGestionarRecetas) abrirRecetasPaciente();
+                }
+
+                // Guarda el carro y recarga para traer recetas recién registradas o aprobadas.
+                function actualizarRecetas() {
+                    guardarCarrito();
+                    location.reload();
+                }
+
+                // ===================== CONVENIOS Y PROMOCIONES =====================
 
                 function obtenerConvenioDisponible() {
                     const paciente = obtenerPacienteActual();
@@ -750,7 +987,7 @@
                 }
 
                 function calcularEstimacion(productoId, precio) {
-                    const convenio = obtenerConvenioDisponible();
+                    const convenio = obtenerConvenioActual();
                     if (!convenio) return { precioFinal: precio, texto: 'Sin convenio' };
 
                     const cobertura = convenio.coberturas[String(productoId)] ?? null;
@@ -787,7 +1024,6 @@
                     return p.valor <= 0 ? '2ª gratis' : `2ª a ${fmt(p.valor)}`;
                 }
 
-                // Mejor precio de la línea: convenio (si está aplicado) vs. promociones.
                 function calcularLinea(item) {
                     const P = item.precio;
                     const q = item.cantidad;
@@ -838,16 +1074,15 @@
                     return { total, conRut };
                 }
 
+                // ===================== CLIENTE =====================
+
                 function mostrarPaciente(mensaje = 'Venta libre') {
                     const paciente = obtenerPacienteActual();
                     const convenio = obtenerConvenioDisponible();
 
                     if (pacienteRecetas !== pacienteInput.value) {
                         convenioAplicado = false;
-                        if (recetasPacientePanel) recetasPacientePanel.hidden = true;
-                        const teniaRecetas = carrito.some(item => item.receta_detalle_id);
                         carrito.forEach(item => { item.receta_detalle_id = null; });
-                        if (teniaRecetas) recetasMensaje.textContent = 'Se quitaron las recetas porque cambió el paciente.';
                         pacienteRecetas = pacienteInput.value;
                     }
 
@@ -873,7 +1108,12 @@
                         renderCatalog();
                     }
 
-                    actualizarRecetasPaciente();
+                    if (btnRecetasPaciente) {
+                        btnRecetasPaciente.classList.toggle('d-none', !paciente);
+                        document.getElementById('cnt-recetas-paciente').textContent =
+                            recetasPaciente.filter(r => String(r.paciente_id) === pacienteInput.value).length;
+                    }
+
                     renderDescuentos();
                     renderCarrito();
                 }
@@ -898,7 +1138,6 @@
                         lista.appendChild(d);
                     }
 
-                    // ---- Convenio del cliente ----
                     if (!paciente) {
                         linea('Ingresa el RUT del cliente (F3) para ver sus descuentos.');
                     } else if (!convenio) {
@@ -934,7 +1173,6 @@
                         lista.appendChild(fila);
                     }
 
-                    // ---- Resumen de promociones ----
                     const { total, conRut } = resumenPromos();
                     if (total === 0) return;
 
@@ -968,10 +1206,9 @@
                     pacienteInput.value = paciente ? String(paciente.id) : '';
                     mostrarPaciente(rut ? 'No encontrado. Puedes registrar uno nuevo.' : 'Ingresa un RUT.');
 
-                    if (paciente && productoPendiente) {
-                        const id = productoPendiente;
-                        productoPendiente = null;
-                        agregarDesdeLista(id);
+                    if (paciente) {
+                        const idx = carrito.findIndex(i => i.requiere_receta && !recetaValidaItem(i) && recetasValidasItem(i).length > 1);
+                        if (idx >= 0) abrirSelectorReceta(idx);
                     }
                 }
 
@@ -984,25 +1221,20 @@
                 pacienteRutInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); buscarPaciente(); } });
                 pacienteRutInput.addEventListener('input', () => { pacienteResultado.textContent = 'Presiona Buscar.'; });
 
+                // ===================== CARRO =====================
+
                 function agregarDesdeLista(prodId) {
                     const opcion = Array.from(productoSelect.options).find(o => o.value === prodId);
                     if (!opcion) return;
 
                     const precio = Number(opcion.dataset.precio);
                     const disponible = Number(opcion.dataset.disponible);
-                    const cantidad = 1;
                     const requiereReceta = opcion.dataset.requiereReceta === '1';
 
                     const existente = carrito.find(item => item.producto_id === prodId);
-                    const cantidadTotal = cantidad + (existente?.cantidad ?? 0);
+                    const cantidadTotal = 1 + (existente?.cantidad ?? 0);
 
                     if (cantidadTotal > disponible) { alert('Stock insuficiente.'); return; }
-                    if (requiereReceta && !requerirPacienteRecetas()) {
-                        productoPendiente = prodId;
-                        return;
-                    }
-
-                    let itemIndex = existente ? carrito.indexOf(existente) : carrito.length;
 
                     if (existente) {
                         existente.cantidad = cantidadTotal;
@@ -1010,7 +1242,7 @@
                         carrito.push({
                             producto_id: prodId,
                             nombre: opcion.dataset.nombre,
-                            cantidad,
+                            cantidad: 1,
                             precio,
                             requiere_receta: requiereReceta,
                             tipo_receta: opcion.dataset.tipoReceta,
@@ -1019,16 +1251,18 @@
                         });
                     }
 
-                    if (requiereReceta && !obtenerPacienteActual()) {
-                        alert('Este producto requiere receta. Selecciona primero un paciente.');
-                        document.getElementById('wrapper-buscar-rut').classList.remove('d-none');
-                        pacienteRutInput.focus();
-                        return;
-                    }
-
                     renderCarrito();
                     searchInput.value = '';
                     renderCatalog();
+
+                    // Con 2 o más recetas posibles se abre el selector; con 1 ya se asoció sola.
+                    if (requiereReceta) {
+                        const idx = carrito.findIndex(i => i.producto_id === prodId);
+                        const item = carrito[idx];
+                        if (obtenerPacienteActual() && !recetaValidaItem(item) && recetasValidasItem(item).length > 1) {
+                            abrirSelectorReceta(idx);
+                        }
+                    }
                 }
 
                 function procesarCodigoBarra() {
@@ -1054,18 +1288,18 @@
                         sessionStorage.setItem('ventaCarrito', JSON.stringify({
                             carrito,
                             paciente_id: pacienteInput.value,
-                            convenio_aplicado: convenioAplicado
+                            convenio_aplicado: convenioAplicado,
+                            metodo: selectedPaymentMethod
                         }));
                     } catch (e) {}
                 }
 
                 function renderCarrito() {
+                    autoAsociarRecetas();
                     guardarCarrito();
-                    indiceReceta = null;
-                    bloqueReceta.hidden = true;
                     carritoItems.innerHTML = '';
                     detallesOcultos.innerHTML = '';
-                    renderRecetas();
+                    actualizarChipRecetas();
 
                     if (!carrito.length) {
                         carritoItems.style.display = 'none';
@@ -1088,7 +1322,6 @@
                     let totalLista = 0;
 
                     carrito.forEach((item, index) => {
-                        const recetaValida = item.requiere_receta && recetaValidaItem(item);
                         const linea = calcularLinea(item);
                         const aplicables = promosAplicables(item);
                         const pistaSegunda = item.aplicar_promocion !== false && item.cantidad % 2 === 1
@@ -1105,13 +1338,9 @@
                                     <div class="ci-price">${fmt(item.precio)} c/u
                                         ${linea.origen ? `<span class="badge ${linea.origen === 'promo' ? 'bg-warning' : 'bg-success'}">${linea.etiqueta}</span>` : ''}
                                         ${aplicables.length ? `<button type="button" class="btn btn-sm btn-link p-0" style="font-size:0.72rem;" onclick="togglePromo(${index})">${item.aplicar_promocion === false ? 'Aplicar promo' : 'Quitar promo'}</button>` : ''}
-                                        ${item.requiere_receta ? `
-                                            <button type="button" class="btn btn-sm ${recetaValida ? 'btn-success' : 'btn-warning'} py-0 px-2" style="font-size:0.7rem; border-radius:4px; font-weight:600;" onclick="abrirModalReceta(${index})">
-                                                <i class="bi bi-file-medical"></i> ${recetaValida ? 'Receta OK' : 'Asociar Receta'}
-                                            </button>
-                                        ` : ''}
                                     </div>
                                     ${pistaSegunda ? `<div class="small text-warning">Lleva 1 más y la 2ª unidad queda ${pistaSegunda.valor <= 0 ? 'gratis' : 'a ' + fmt(pistaSegunda.valor)}.</div>` : ''}
+                                    ${item.requiere_receta ? chipReceta(item, index) : ''}
                                 </div>
                                 <div class="ci-controls">
                                     <button type="button" class="qty-btn" onclick="updateQty(${index}, -1)"><i class="bi bi-dash"></i></button>
@@ -1150,9 +1379,10 @@
                 }
 
                 function actualizarBotonConfirmar() {
+                    const pendientes = carrito.filter(i => i.requiere_receta && !recetaValidaItem(i)).length;
                     let motivo = '';
                     if (!carrito.length) motivo = 'Agrega al menos un producto.';
-                    else if (carrito.some(item => item.requiere_receta && !recetaValidaItem(item))) motivo = 'Falta asociar receta a un producto.';
+                    else if (pendientes) motivo = pendientes === 1 ? 'Falta receta en 1 producto.' : `Falta receta en ${pendientes} productos.`;
                     else if (!selectedPaymentMethod) motivo = 'Selecciona un método de pago.';
 
                     btnConfirmar.disabled = motivo !== '';
@@ -1169,10 +1399,7 @@
                     if (nueva > max) { alert('Límite de stock alcanzado'); renderCarrito(); return; }
 
                     item.cantidad = nueva;
-                    if (item.requiere_receta && !recetaValidaItem(item)) item.receta_detalle_id = null;
                     renderCarrito();
-
-                    if (item.requiere_receta && !item.receta_detalle_id) abrirModalReceta(index);
                 }
 
                 function updateQty(index, delta) {
@@ -1194,234 +1421,12 @@
                     renderCarrito();
                 }
 
-                function abrirModalReceta(index) {
-                    if (!requerirPacienteRecetas()) {
-                        carrito.splice(index, 1);
-                        renderCarrito();
-                        return;
-                    }
-
-                    indiceReceta = index;
-                    const item = carrito[index];
-                    if (!item?.requiere_receta) return;
-
-                    const recetasValidas = recetasParaProducto(item.producto_id, item.tipo_receta).filter(r => r.disponible >= item.cantidad);
-
-                    document.getElementById('modalRecetasTitulo').textContent = `Receta requerida para ${item.nombre}`;
-                    document.getElementById('modalRecetasAviso').innerHTML = `Paciente: <strong>${obtenerPacienteActual().nombre}</strong> · Cantidad requerida: ${item.cantidad}`;
-
-                    const registrar = document.getElementById('modalBtnRegistrar');
-                    if (registrar) registrar.href = urlRegistroReceta(item);
-
-                    const lista = document.getElementById('modalRecetasLista');
-                    lista.innerHTML = '';
-
-                    if (recetasValidas.length === 0) {
-                        lista.innerHTML = `<div class="col-12 text-center py-4 text-muted"><i class="bi bi-file-earmark-x fs-1 d-block mb-2"></i>No hay recetas válidas para este producto y cantidad.</div>`;
-                    } else {
-                        recetasValidas.forEach(r => {
-                            lista.insertAdjacentHTML('beforeend', `
-                                <div class="col-md-6">
-                                    <div class="tarjeta-receta p-3" onclick="asociarRecetaDesdeModal('${r.id}')">
-                                        <div class="d-flex justify-content-between align-items-start mb-2">
-                                            <h6 class="fw-bold mb-0 text-primary">#${r.numero}</h6>
-                                            <span class="badge bg-success">${r.disponible} disp.</span>
-                                        </div>
-                                        <p class="small text-muted mb-1">Emisión: ${r.emision}</p>
-                                        <p class="small text-muted mb-0">Vence: ${r.vencimiento}</p>
-                                    </div>
-                                </div>
-                            `);
-                        });
-                    }
-
-                    mostrarModalRecetas();
-                }
-
-                function asociarRecetaDesdeModal(recetaId) {
-                    const item = carrito[indiceReceta];
-                    item.receta_detalle_id = recetaId;
-                    cerrarModalRecetas();
-                    renderCarrito();
-                    searchInput.focus();
-                }
-
-                function cancelarReceta() {
-                    productoPendiente = null;
-                    if (indiceReceta !== null) {
-                        carrito.splice(indiceReceta, 1);
-                        indiceReceta = null;
-                    }
-                    cerrarModalRecetas();
-                    renderCarrito();
-                    searchInput.focus();
-                }
-
-                function requerirPacienteRecetas() {
-                    if (obtenerPacienteActual()) return true;
-                    recetasMensaje.textContent = 'Selecciona primero un paciente.';
-                    alert('Selecciona primero un paciente.');
-                    document.getElementById('wrapper-buscar-rut').classList.remove('d-none');
-                    pacienteRutInput.focus();
-                    return false;
-                }
-
-                document.getElementById('btn-toggle-recetas').addEventListener('click', () => {
-                    const panel = document.getElementById('panel-recetas-detalle');
-                    panel.classList.toggle('d-none');
-                    if (!panel.classList.contains('d-none')) abrirRecetas();
-                });
-
-                function abrirRecetas(index = null) {
-                    if (!requerirPacienteRecetas()) return;
-                    document.getElementById('panel-recetas-detalle').classList.remove('d-none');
-
-                    const pendiente = carrito.findIndex(item => item.requiere_receta && !recetaValidaItem(item));
-
-                    if (index === null && pendiente < 0) {
-                        abrirRecetasPaciente();
-                        return;
-                    }
-
-                    indiceReceta = index ?? pendiente;
-                    const item = carrito[indiceReceta];
-                    if (!item?.requiere_receta) return;
-
-                    const recetas = recetasParaProducto(item.producto_id, item.tipo_receta).filter(r => r.disponible >= item.cantidad);
-                    document.getElementById('receta-producto-titulo').textContent = `Recetas para ${item.nombre}`;
-                    document.getElementById('receta-producto-aviso').textContent = recetas.length
-                        ? `Paciente: ${obtenerPacienteActual().nombre}. Cantidad: ${item.cantidad}.`
-                        : 'No existe una receta válida para este producto y cantidad.';
-
-                    recetaProducto.replaceChildren(new Option(recetas.length ? 'Selecciona una receta' : 'Sin recetas válidas', ''));
-                    recetas.forEach(r => recetaProducto.add(new Option(`#${r.numero} · disp ${r.disponible}`, String(r.id))));
-                    recetaProducto.value = String(item.receta_detalle_id || (recetas.length === 1 ? recetas[0].id : ''));
-
-                    const registrar = document.getElementById('registrar-receta');
-                    if (registrar) registrar.href = urlRegistroReceta(item);
-
-                    bloqueReceta.hidden = false;
-                    actualizarInformacionReceta();
-                }
-
-                function abrirRecetasPaciente() {
-                    if (!requerirPacienteRecetas()) return;
-                    if (!recetasPacientePanel) {
-                        recetasMensaje.textContent = 'No tienes permiso para consultar el módulo de recetas.';
-                        return;
-                    }
-                    recetasPacientePanel.hidden = false;
-                    verRecetasPaciente.setAttribute('aria-expanded', 'true');
-                    document.getElementById('recetas-paciente-titulo').focus();
-                }
-
-                verRecetasPaciente?.addEventListener('click', () => {
-                    if (!requerirPacienteRecetas()) return;
-                    if (recetasPacientePanel.hidden) {
-                        abrirRecetasPaciente();
-                    } else {
-                        recetasPacientePanel.hidden = true;
-                        verRecetasPaciente.setAttribute('aria-expanded', 'false');
-                    }
-                });
-
-                function actualizarRecetasPaciente() {
-                    const paciente = obtenerPacienteActual();
-                    const recetas = recetasPaciente.filter(r => String(r.paciente_id) === pacienteInput.value);
-                    document.getElementById('recetas-paciente').textContent = paciente ? `${paciente.nombre}` : 'Selecciona paciente.';
-
-                    if (verRecetasPaciente) {
-                        document.getElementById('recetas-acciones').classList.toggle('d-none', !paciente);
-                    }
-
-                    const registrarBtn = document.getElementById('registrar-receta-paciente');
-                    if (registrarBtn) {
-                        if (paciente) registrarBtn.href = urlRegistroReceta();
-                        else registrarBtn.removeAttribute('href');
-                    }
-
-                    const lista = document.getElementById('recetas-paciente-lista');
-                    lista.innerHTML = '';
-                    recetas.forEach(receta => {
-                        lista.insertAdjacentHTML('beforeend', `
-                            <div class="border-top py-1 small">
-                                <strong>${receta.numero}</strong> - ${receta.disponible ? '<span class="text-success">Disponible</span>' : '<span class="text-muted">Sin saldo</span>'}
-                            </div>
-                        `);
-                    });
-                }
-
-                function renderRecetas() {
-                    const conReceta = carrito.filter(item => item.requiere_receta);
-                    recetasResumen.textContent = conReceta.length
-                        ? (conReceta.every(recetaValidaItem) ? 'Receta validada' : `${conReceta.filter(item => !recetaValidaItem(item)).length} requieren receta`)
-                        : 'No requerida';
-
-                    recetasResumen.className = conReceta.length && !conReceta.every(recetaValidaItem) ? 'prescription-desc text-warning fw-bold' : 'prescription-desc text-success fw-bold';
-
-                    if (conReceta.length > 0 && conReceta.every(recetaValidaItem)) {
-                        document.getElementById('presc-icon').style.background = 'var(--success-soft)';
-                        document.getElementById('presc-icon').style.color = 'var(--success)';
-                        document.getElementById('presc-icon').innerHTML = '<i class="bi bi-check-circle-fill"></i>';
-                        document.getElementById('presc-title').textContent = 'Receta adjunta';
-                    } else if (conReceta.length > 0) {
-                        document.getElementById('presc-icon').style.background = 'var(--warning-soft)';
-                        document.getElementById('presc-icon').style.color = 'var(--warning)';
-                        document.getElementById('presc-icon').innerHTML = '<i class="bi bi-exclamation-triangle-fill"></i>';
-                        document.getElementById('presc-title').textContent = 'Receta pendiente';
-                    } else {
-                        document.getElementById('presc-icon').style.background = 'var(--bg)';
-                        document.getElementById('presc-icon').style.color = 'var(--text-muted)';
-                        document.getElementById('presc-icon').innerHTML = '<i class="bi bi-file-medical"></i>';
-                        document.getElementById('presc-title').textContent = 'Sin receta';
-                    }
-
-                    recetasProductos.innerHTML = '';
-                    carrito.forEach((item, index) => {
-                        if (!item.requiere_receta) return;
-                        const valida = recetaValidaItem(item);
-                        recetasProductos.insertAdjacentHTML('beforeend', `
-                            <div class="border-top pt-2 mt-2">
-                                <strong class="d-block small">${item.nombre}</strong>
-                                <span class="badge text-bg-${valida ? 'success' : 'warning'} mt-1">${valida ? 'OK' : 'Falta'}</span>
-                                <button type="button" class="btn btn-sm btn-outline-primary mt-1 w-100" data-buscar-receta="${index}">${valida ? 'Cambiar' : 'Buscar'}</button>
-                            </div>
-                        `);
-                    });
-                }
-
-                function actualizarInformacionReceta() {
-                    const item = carrito[indiceReceta];
-                    const receta = item ? recetasParaProducto(item.producto_id, item.tipo_receta).find(r => String(r.id) === recetaProducto.value) : null;
-                    document.getElementById('receta-producto-info').textContent = receta ? `Disp: ${receta.disponible} · Requiere: ${item.cantidad}` : '';
-                    asociarReceta.disabled = !receta || receta.disponible < item.cantidad;
-                }
-
-                carritoItems.addEventListener('click', e => {
-                    const btnReceta = e.target.closest('span[data-buscar-receta]');
-                    if (btnReceta) abrirRecetas(Number(btnReceta.dataset.buscarReceta));
-                });
-                recetasProductos.addEventListener('click', e => {
-                    const btnReceta = e.target.closest('button[data-buscar-receta]');
-                    if (btnReceta) abrirRecetas(Number(btnReceta.dataset.buscarReceta));
-                });
-                recetaProducto.addEventListener('change', actualizarInformacionReceta);
-                document.getElementById('cerrar-busqueda-receta').addEventListener('click', () => { bloqueReceta.hidden = true; });
-
-                asociarReceta.addEventListener('click', () => {
-                    const item = carrito[indiceReceta];
-                    const receta = recetasParaProducto(item.producto_id, item.tipo_receta).find(r => String(r.id) === recetaProducto.value);
-                    if (receta && receta.disponible >= item.cantidad) {
-                        item.receta_detalle_id = receta.id;
-                        recetasMensaje.textContent = '';
-                        renderCarrito();
-                    }
-                });
+                // ===================== EVENTOS =====================
 
                 document.addEventListener('keydown', e => {
                     if (e.key === 'F2') { e.preventDefault(); searchInput.focus(); searchInput.select(); }
                     if (e.key === 'F3') { e.preventDefault(); document.getElementById('btn-toggle-rut').click(); }
-                    if (e.key === 'F4') { e.preventDefault(); document.getElementById('btn-toggle-recetas').click(); }
+                    if (e.key === 'F4') { e.preventDefault(); atenderReceta(); }
                 });
 
                 searchInput.addEventListener('keydown', e => {
@@ -1431,10 +1436,9 @@
                 document.getElementById('form-venta').addEventListener('submit', e => {
                     if (!carrito.length || !selectedPaymentMethod) { e.preventDefault(); return; }
 
-                    const pendiente = carrito.find(item => item.requiere_receta && !recetaValidaItem(item));
-                    if (pendiente) {
+                    if (carrito.some(item => item.requiere_receta && !recetaValidaItem(item))) {
                         e.preventDefault();
-                        abrirModalReceta(carrito.indexOf(pendiente));
+                        atenderReceta();
                         return;
                     }
                     sessionStorage.removeItem('ventaCarrito');
@@ -1474,9 +1478,20 @@
                         pacienteInput.value = guardado.paciente_id;
                     }
                     pacienteRecetas = pacienteInput.value;
+
                     const convenioRechazado = @json(old('aplicar_convenio'));
                     convenioAplicado = rechazado.length ? convenioRechazado === '1' : !!guardado?.convenio_aplicado;
+
+                    const metodoRechazado = @json(old('metodo_pago'));
+                    selectedPaymentMethod = rechazado.length ? (metodoRechazado || null) : (guardado?.metodo ?? null);
                 })();
+
+                if (selectedPaymentMethod) {
+                    document.getElementById('metodo_pago_real').value = selectedPaymentMethod;
+                    document.querySelectorAll('.payment-btn').forEach(b => {
+                        b.classList.toggle('active', (b.getAttribute('onclick') || '').includes(`'${selectedPaymentMethod}'`));
+                    });
+                }
 
                 const pacienteInicial = obtenerPacienteActual();
                 pacienteRutInput.value = pacienteInicial?.rut ?? '';

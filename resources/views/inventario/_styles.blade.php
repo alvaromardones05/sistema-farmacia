@@ -284,17 +284,6 @@
     text-align: center;
 }
 
-/* 2. Fijar altura mínima de la tabla para que el paginador no salte */
-.table-responsive {
-    min-height: 450px; /* Ajusta este valor según el alto de tu tabla */
-}
-
-/* 3. Fijar altura de las tarjetas KPI para que no salten */
-.tarjeta-resumen {
-    min-height: 100px;
-}
-
-/* 4. Fijar altura de los tabs de ubicación */
 .nav-tabs {
     min-height: 42px;
 }
@@ -313,15 +302,352 @@
     font-variant-numeric: tabular-nums;
 }
 
-/* 4. Animación de aparición suave en lugar de salto brusco */
-.inventario-modulo {
-    animation: fadeInInventario 0.3s ease-in-out;
+.inventario-modulo .tabla-stock {
+    table-layout: fixed;
 }
 
-@keyframes fadeInInventario {
-    from { opacity: 0; transform: translateY(5px); }
-    to { opacity: 1; transform: translateY(0); }
+.inventario-modulo .tabla-stock th:nth-child(1) { width: 38%; }  /* Producto  */
+.inventario-modulo .tabla-stock th:nth-child(2) { width: 10%; }  /* Lotes     */
+.inventario-modulo .tabla-stock th:nth-child(3) { width: 12%; }  /* Stock     */
+.inventario-modulo .tabla-stock th:nth-child(4) { width: 18%; }  /* Estado    */
+.inventario-modulo .tabla-stock th:nth-child(5) { width: 22%; }  /* Acciones  */
+
+/* Forzar que la celda de acciones no colapse ni cambie de alto */
+.inventario-modulo .tabla-stock td:last-child {
+    white-space: nowrap;
 }
 
+
+/* ==========================================
+   LISTADO DE INVENTARIO - TARJETAS
+========================================== */
+
+.inventario-item {
+    border-radius: 12px;
+    transition: box-shadow .2s ease, transform .2s ease;
+}
+
+.inventario-item:hover {
+    box-shadow: 0 .35rem 1rem rgba(0, 0, 0, .08) !important;
+}
+
+.inventario-item .card-body {
+    padding: 1.15rem 1.25rem;
+}
+
+.inventario-item-contenido {
+    display: grid;
+    grid-template-columns:
+        minmax(220px, 1.15fr)
+        minmax(280px, 1.2fr)
+        minmax(350px, 1.5fr);
+    align-items: center;
+    gap: 1.5rem;
+}
+
+/* Producto */
+
+.inventario-producto {
+    min-width: 0;
+}
+
+.inventario-producto-icon {
+    width: 42px;
+    height: 42px;
+    min-width: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    background: var(--bs-primary-bg-subtle);
+    color: var(--bs-primary);
+    font-size: 1.25rem;
+}
+
+.inventario-producto-nombre {
+    font-size: .95rem;
+    font-weight: 600;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.inventario-producto-detalle {
+    font-size: .78rem;
+    color: var(--bs-secondary-color);
+    line-height: 1.5;
+}
+
+/* Métricas */
+
+.inventario-metricas {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .75rem;
+    padding: .25rem 0;
+}
+
+.inventario-metrica {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: .15rem;
+}
+
+.inventario-metrica-label {
+    font-size: .75rem;
+    color: var(--bs-secondary-color);
+    line-height: 1.3;
+}
+
+.inventario-metrica-valor {
+    font-size: 1.5rem;
+    font-weight: 650;
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+}
+
+.inventario-metrica-ubicacion {
+    font-size: .95rem;
+    font-weight: 600;
+    line-height: 1.8rem;
+    overflow-wrap: anywhere;
+}
+
+.inventario-metrica small {
+    font-size: .72rem;
+    color: var(--bs-secondary-color);
+}
+
+/* Acciones */
+
+.inventario-acciones {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+.inventario-acciones .btn {
+    white-space: nowrap;
+}
+
+/* ==========================================
+   RESPONSIVE
+========================================== */
+
+@media (max-width: 1199.98px) {
+    .inventario-item-contenido {
+        grid-template-columns: minmax(200px, 1fr) minmax(260px, 1.2fr);
+        gap: 1.25rem;
+    }
+
+    .inventario-acciones {
+        grid-column: 1 / -1;
+        justify-content: flex-end;
+        padding-top: .9rem;
+        border-top: 1px solid var(--bs-border-color);
+    }
+}
+
+@media (max-width: 575.98px) {
+    .inventario-item .card-body {
+        padding: 1rem;
+    }
+
+    .inventario-item-contenido {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+    }
+
+    .inventario-metricas {
+        padding: .85rem 0;
+        border-top: 1px solid var(--bs-border-color);
+        border-bottom: 1px solid var(--bs-border-color);
+    }
+
+    .inventario-acciones {
+        grid-column: auto;
+        justify-content: flex-start;
+        border-top: 0;
+        padding-top: 0;
+    }
+
+    .inventario-acciones .btn {
+        flex: 1 1 auto;
+    }
+}
+
+
+/* ==========================================
+   INVENTARIO - GRID DE PRODUCTOS
+========================================== */
+
+.inventario-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.inventario-grid-card {
+    min-width: 0;
+    padding: 15px;
+    display: flex;
+    flex-direction: column;
+    background: var(--bs-body-bg);
+    border: 1px solid var(--bs-border-color);
+    border-radius: 12px;
+    transition: border-color .2s, box-shadow .2s;
+}
+
+.inventario-grid-card:hover {
+    border-color: var(--bs-primary-border-subtle);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .06);
+}
+
+/* Encabezado */
+
+.inventario-grid-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.inventario-grid-icon {
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9px;
+    background: var(--bs-primary-bg-subtle);
+    color: var(--bs-primary);
+    font-size: 19px;
+    flex-shrink: 0;
+}
+
+/* Producto */
+
+.inventario-grid-producto {
+    min-height: 78px;
+}
+
+.inventario-grid-producto h6 {
+    font-size: .9rem;
+    font-weight: 650;
+    line-height: 1.4;
+    margin-bottom: 4px;
+    overflow-wrap: anywhere;
+}
+
+.inventario-grid-producto div,
+.inventario-grid-producto small {
+    display: block;
+    font-size: .75rem;
+    color: var(--bs-secondary-color);
+}
+
+/* Indicadores */
+
+.inventario-grid-info {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 12px 0;
+    margin-top: 8px;
+    border-top: 1px solid var(--bs-border-color);
+    border-bottom: 1px solid var(--bs-border-color);
+}
+
+.inventario-grid-info div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.inventario-grid-info span {
+    font-size: .72rem;
+    color: var(--bs-secondary-color);
+}
+
+.inventario-grid-info strong {
+    font-size: 1.45rem;
+    line-height: 1.3;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.inventario-grid-info small {
+    font-size: .7rem;
+    color: var(--bs-secondary-color);
+}
+
+/* Ubicación */
+
+.inventario-grid-ubicacion {
+    padding: 9px 0;
+    font-size: .77rem;
+    color: var(--bs-secondary-color);
+}
+
+/* Acciones */
+
+.inventario-grid-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px solid var(--bs-border-color);
+}
+
+.inventario-grid-actions .btn {
+    width: 100%;
+    white-space: normal;
+    text-align: center;
+}
+
+/* Sin resultados */
+
+.inventario-grid-empty {
+    grid-column: 1 / -1;
+    padding: 45px 20px;
+    text-align: center;
+    background: var(--bs-body-bg);
+    border: 1px solid var(--bs-border-color);
+    border-radius: 12px;
+}
+
+.inventario-grid-empty > i {
+    font-size: 2.5rem;
+    color: var(--bs-secondary-color);
+}
+
+.inventario-grid-empty p {
+    color: var(--bs-secondary-color);
+    font-size: .85rem;
+}
+
+/* Responsive */
+
+@media (min-width: 1600px) {
+    .inventario-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 1199.98px) {
+    .inventario-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 575.98px) {
+    .inventario-grid {
+        grid-template-columns: 1fr;
+    }
+}
 
 </style>

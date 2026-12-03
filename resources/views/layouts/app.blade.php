@@ -22,6 +22,15 @@
         rel="stylesheet"
     >
 
+    {{-- Precarga de fuentes: evita que el texto "salte" al cargar --}}
+    <link rel="preload"
+          href="https://fonts.gstatic.com/s/inter/v13/UcCO3FwrK3iLTeHuS_fvQtMwCp50KnMw2boKoduKmMEVuLyfAZ9hiA.woff2"
+          as="font" type="font/woff2" crossorigin>
+
+    <link rel="preload"
+          href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/fonts/bootstrap-icons.woff2"
+          as="font" type="font/woff2" crossorigin>
+
 
     <!-- =====================================================
          BOOTSTRAP ICONS
@@ -62,297 +71,6 @@
                 document.documentElement.classList.add('sidebar-peek-init');
             }
         })();
-    </script>
-@stack('styles')
-</head>
-
-@stack('scripts')
-<body>
-    <!-- =====================================================
-         BARRA SUPERIOR
-    ====================================================== -->
-
-    <nav class="navbar navbar-dark navbar-farmacia">
-
-        <div class="container-fluid">
-
-            <button type="button" class="btn-sidebar-toggle d-none d-lg-inline-flex"
-                    id="sidebarToggle" aria-controls="menuLateral" aria-expanded="true">
-                <i class="bi bi-layout-sidebar" id="sidebarIcon"></i>
-            </button>
-
-            <a href="{{ route('dashboard') }}" class="navbar-brand fw-bold">
-                <i class="bi bi-capsule"></i>
-                Sistema de Farmacia
-            </a>
-
-            <li class="nav-item d-flex align-items-center me-2">
-                @include('partials.campana-notificaciones')
-            </li>
-
-            <button type="button" class="btn-theme" id="themeToggle" aria-label="Cambiar tema">
-                <i class="bi bi-moon-stars" id="themeIcon"></i>
-            </button>
-
-            <div class="dropdown">
-                <button class="btn btn-perfil dropdown-toggle d-flex align-items-center gap-2"
-                        type="button" id="perfilDropdown"
-                        data-bs-toggle="dropdown" aria-expanded="false">
-                    <span class="avatar-circle">
-                        {{ strtoupper(substr(Auth::user()->name, 0, 1)) }}
-                    </span>
-                    <span class="d-flex flex-column text-start lh-sm">
-                        <span class="fw-semibold perfil-nombre">{{ Auth::user()->name }}</span>
-                        <small class="perfil-rol">{{ Auth::user()->roles->pluck('name')->first() }}</small>
-                    </span>
-                </button>
-
-                <ul class="dropdown-menu dropdown-menu-end dropdown-perfil" aria-labelledby="perfilDropdown">
-                    <li class="dropdown-header">
-                        <div class="d-flex align-items-center gap-3">
-                            <span class="avatar-circle" style="width:44px;height:44px;border-radius:12px;font-size:1rem;">
-                                {{ strtoupper(substr(Auth::user()->name, 0, 1)) }}
-                            </span>
-                            <div class="lh-sm text-truncate">
-                                <div class="fw-semibold" style="color:var(--text);">{{ Auth::user()->name }}</div>
-                                <small style="font-family:,monospace;font-size:.72rem;color:var(--text-muted);">
-                                    {{ Auth::user()->email }}
-                                </small>
-                            </div>
-                        </div>
-                    </li>
-
-                    <li><hr class="dropdown-divider"></li>
-
-                    <li>
-                        <a class="dropdown-item" href="{{ route('profile.edit') }}">
-                            <i class="bi bi-person-gear"></i>
-                            <span>Mi perfil</span>
-                        </a>
-                    </li>
-
-                    <li>
-                        <form method="POST" action="{{ route('logout') }}" class="m-0">
-                            @csrf
-                            <button type="submit" class="dropdown-item text-danger">
-                                <i class="bi bi-box-arrow-right"></i>
-                                <span>Cerrar sesión</span>
-                            </button>
-                        </form>
-                    </li>
-                </ul>
-            </div>
-
-        </div>
-    </nav>
-
-
-
-    <!-- =====================================================
-         CUERPO
-    ====================================================== -->
-
-    <div class="d-flex">
-
-
-        <!-- =================================================
-             MENÚ LATERAL
-        ================================================== -->
-
-        <div class="sidebar-hotzone" id="sidebarHotzone"></div>
-
-        <aside class="sidebar p-3" id="menuLateral">
-
-            <nav class="nav flex-column">
-
-
-                <!-- DASHBOARD -->
-                    <a
-                        href="{{ route('dashboard') }}"
-                        class="nav-link
-                        {{ request()->routeIs('dashboard') ? 'active' : '' }}"
-                    >
-
-                        <i class="bi bi-speedometer2 me-2"></i>
-
-                        Dashboard
-
-                    </a>
-
-
-
-                @hasanyrole('Administrador|Químico Farmacéutico')
-                    <a href="{{ route('convenios.index') }}"
-                       class="nav-link {{ request()->routeIs('convenios.*', 'promociones.*') ? 'active' : '' }}">
-                        <i class="bi bi-card-checklist me-2"></i>
-                        Convenios y promociones
-                    </a>
-                @endhasanyrole
-
-
-                @role('Químico Farmacéutico')
-                    <a href="{{ route('descuadres-controlados.index') }}"
-                    class="nav-link {{ request()->routeIs('descuadres-controlados.*') ? 'active' : '' }}">
-
-                        <i class="bi bi-shield-check me-2"></i>
-                        Descuadres controlados
-
-                    </a>
-                @endrole
-
-                @can('gestionar_recetas')
-                    <a href="{{ route('recetas.index') }}"
-                       class="nav-link {{ request()->routeIs('recetas.*', 'medicos.*') ? 'active' : '' }}">
-                        <i class="bi bi-file-earmark-medical me-2"></i> Recetas
-                    </a>
-                @endcan
-
-                <!-- CAJA -->
-
-                @hasrole('Técnico Farmacéutico|Químico Farmacéutico')
-                    <a
-
-                        href="{{ route('caja.index') }}"
-                        class="nav-link
-                        {{ request()->routeIs('caja.*') ? 'active' : '' }}"
-                    >
-
-                        <i class="bi bi-cash-coin me-2"></i>
-
-                        Caja
-
-                    </a>
-
-                @endhasrole
-
-                <!-- INVENTARIO -->
-
-                @hasanyrole('Técnico Farmacéutico|Químico Farmacéutico')
-                    <a
-                        href="{{ route('inventario.index') }}"
-                        class="nav-link
-                        {{ request()->routeIs('inventario.*') ? 'active' : '' }}"
-                    >
-
-                        <i class="bi bi-clipboard-data me-2"></i>
-
-                        Inventario
-
-                    </a>
-                @endhasanyrole
-
-
-                <!-- PRODUCTOS -->
-                @hasanyrole('Químico Farmacéutico|Técnico Farmacéutico')
-
-                    <a
-                        href="{{ route('productos.index') }}"
-                        class="nav-link
-                        {{ request()->routeIs('productos.*') ? 'active' : '' }}"
-                    >
-
-                        <i class="bi bi-box-seam me-2"></i>
-
-                        Productos
-
-                    </a>
-                @endhasanyrole
-
-                <!-- LOTES -->
-
-                @hasanyrole('Técnico Farmacéutico|Químico Farmacéutico|Bodeguero')
-
-                    <a
-                        href="{{ route('lotes.index') }}"
-                        class="nav-link
-                        {{ request()->routeIs('lotes.*') ? 'active' : '' }}"
-                    >
-
-                        <i class="bi bi-boxes me-2"></i>
-
-                        Lotes
-
-                    </a>
-                @endhasanyrole
-
-                <!-- COMPRAS / RECEPCIONES -->
-                @hasanyrole('Químico Farmacéutico|Bodeguero')
-                    <a
-                        href="{{ route('compras.index') }}"
-                        class="nav-link {{ request()->routeIs('compras.*') ? 'active' : '' }}"
-                    >
-                        <i class="bi bi-truck me-2"></i>
-                        Compras / Recepciones
-                    </a>
-                @endhasanyrole
-
-                <!-- VENTAS -->
-
-                @hasanyrole('Técnico Farmacéutico|Químico Farmacéutico')
-                    <a href="{{ route('ventas.index') }}" class="nav-link {{ request()->routeIs('ventas.*') ? 'active' : '' }}">
-                        <i class="bi bi-cart-check me-2"></i>Ventas
-                    </a>
-                @endhasanyrole
-
-
-                <!-- PACIENTES -->
-                @hasanyrole('Técnico Farmacéutico|Químico Farmacéutico')
-                    <a
-
-                        href="{{ route('pacientes.index') }}"
-                        class="nav-link
-                        {{ request()->routeIs('pacientes.*') ? 'active' : '' }}"
-                    >
-
-                        <i class="bi bi-person-heart me-2"></i>
-
-                        Pacientes
-
-                    </a>
-                @endhasanyrole
-
-
-                <!-- USUARIOS -->
-                @hasrole('Administrador')
-
-                    <a
-                        href="{{ route('usuarios.index') }}"
-                        class="nav-link
-                        {{ request()->routeIs('usuarios.*') ? 'active' : '' }}"
-                    >
-
-                        <i class="bi bi-people me-2"></i>
-
-                        Usuarios
-
-                    </a>
-                @endhasrole
-            </nav>
-
-        </aside>
-
-
-
-        <!-- =================================================
-             CONTENIDO
-        ================================================== -->
-
-        <main class="contenido">
-
-            @yield('content')
-
-        </main>
-
-
-    </div>
-
-
-    <!-- =====================================================
-         BOOTSTRAP JAVASCRIPT
-    ====================================================== -->
-
-    <script
-        src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js">
     </script>
 
     <style>
@@ -546,9 +264,6 @@
     }
 
     [data-bs-theme="dark"] .btn-close { filter: invert(1) hue-rotate(180deg); }
-
-
-
 
     /* =====================================================
     BASE
@@ -1035,8 +750,16 @@
     .btn-primary         { background: var(--primary);  border-color: var(--primary);  color: #fff !important; }
     .btn-primary:hover   { background: var(--primary-hover); border-color: var(--primary-hover); }
 
-    .btn-outline-primary       { background: transparent; border-color: var(--primary); color: var(--primary) !important; }
-    .btn-outline-primary:hover { background: var(--primary); color: #fff !important; }
+    .btn-outline-primary {
+        background: transparent;
+        border: 1px solid var(--primary);   /* ← border completo, no solo color */
+        color: var(--primary) !important;
+    }
+    .btn-outline-primary:hover {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: #fff !important;
+    }
 
     .btn-secondary         { background: var(--surface-2); border-color: var(--border); color: var(--text); }
     .btn-secondary:hover   { background: var(--surface-3); border-color: var(--border-2); }
@@ -1186,8 +909,6 @@
         border-top: 1px solid var(--border);
         background: var(--surface-2);
     }
-
-
 
     /* =====================================================
     DROPDOWNS GENÉRICOS
@@ -1496,6 +1217,299 @@
         }
     }
     </style>
+@stack('styles')
+</head>
+
+
+<body>
+    <!-- =====================================================
+         BARRA SUPERIOR
+    ====================================================== -->
+
+    <nav class="navbar navbar-dark navbar-farmacia">
+
+        <div class="container-fluid">
+
+            <button type="button" class="btn-sidebar-toggle d-none d-lg-inline-flex"
+                    id="sidebarToggle" aria-controls="menuLateral" aria-expanded="true">
+                <i class="bi bi-layout-sidebar" id="sidebarIcon"></i>
+            </button>
+
+            <a href="{{ route('dashboard') }}" class="navbar-brand fw-bold">
+                <i class="bi bi-capsule"></i>
+                Sistema de Farmacia
+            </a>
+
+            <li class="nav-item d-flex align-items-center me-2">
+                @include('partials.campana-notificaciones')
+            </li>
+
+            <button type="button" class="btn-theme" id="themeToggle" aria-label="Cambiar tema">
+                <i class="bi bi-moon-stars" id="themeIcon"></i>
+            </button>
+
+            <div class="dropdown">
+                <button class="btn btn-perfil dropdown-toggle d-flex align-items-center gap-2"
+                        type="button" id="perfilDropdown"
+                        data-bs-toggle="dropdown" aria-expanded="false">
+                    <span class="avatar-circle">
+                        {{ strtoupper(substr(Auth::user()->name, 0, 1)) }}
+                    </span>
+                    <span class="d-flex flex-column text-start lh-sm">
+                        <span class="fw-semibold perfil-nombre">{{ Auth::user()->name }}</span>
+                        <small class="perfil-rol">{{ Auth::user()->roles->pluck('name')->first() }}</small>
+                    </span>
+                </button>
+
+                <ul class="dropdown-menu dropdown-menu-end dropdown-perfil" aria-labelledby="perfilDropdown">
+                    <li class="dropdown-header">
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="avatar-circle" style="width:44px;height:44px;border-radius:12px;font-size:1rem;">
+                                {{ strtoupper(substr(Auth::user()->name, 0, 1)) }}
+                            </span>
+                            <div class="lh-sm text-truncate">
+                                <div class="fw-semibold" style="color:var(--text);">{{ Auth::user()->name }}</div>
+                                <small style="font-family:,monospace;font-size:.72rem;color:var(--text-muted);">
+                                    {{ Auth::user()->email }}
+                                </small>
+                            </div>
+                        </div>
+                    </li>
+
+                    <li><hr class="dropdown-divider"></li>
+
+                    <li>
+                        <a class="dropdown-item" href="{{ route('profile.edit') }}">
+                            <i class="bi bi-person-gear"></i>
+                            <span>Mi perfil</span>
+                        </a>
+                    </li>
+
+                    <li>
+                        <form method="POST" action="{{ route('logout') }}" class="m-0">
+                            @csrf
+                            <button type="submit" class="dropdown-item text-danger">
+                                <i class="bi bi-box-arrow-right"></i>
+                                <span>Cerrar sesión</span>
+                            </button>
+                        </form>
+                    </li>
+                </ul>
+            </div>
+
+        </div>
+    </nav>
+
+
+
+    <!-- =====================================================
+         CUERPO
+    ====================================================== -->
+
+    <div class="d-flex">
+
+
+        <!-- =================================================
+             MENÚ LATERAL
+        ================================================== -->
+
+        <div class="sidebar-hotzone" id="sidebarHotzone"></div>
+
+        <aside class="sidebar p-3" id="menuLateral">
+
+            <nav class="nav flex-column">
+
+
+                <!-- DASHBOARD -->
+                    <a
+                        href="{{ route('dashboard') }}"
+                        class="nav-link
+                        {{ request()->routeIs('dashboard') ? 'active' : '' }}"
+                    >
+
+                        <i class="bi bi-speedometer2 me-2"></i>
+
+                        Dashboard
+
+                    </a>
+
+
+
+                @hasanyrole('Administrador|Químico Farmacéutico')
+                    <a href="{{ route('convenios.index') }}"
+                       class="nav-link {{ request()->routeIs('convenios.*', 'promociones.*') ? 'active' : '' }}">
+                        <i class="bi bi-card-checklist me-2"></i>
+                        Convenios y promociones
+                    </a>
+                @endhasanyrole
+
+
+                @role('Químico Farmacéutico')
+                    <a href="{{ route('descuadres-controlados.index') }}"
+                    class="nav-link {{ request()->routeIs('descuadres-controlados.*') ? 'active' : '' }}">
+
+                        <i class="bi bi-shield-check me-2"></i>
+                        Descuadres controlados
+
+                    </a>
+                @endrole
+
+                @can('gestionar_recetas')
+                    <a href="{{ route('recetas.index') }}"
+                       class="nav-link {{ request()->routeIs('recetas.*', 'medicos.*') ? 'active' : '' }}">
+                        <i class="bi bi-file-earmark-medical me-2"></i> Recetas
+                    </a>
+                @endcan
+
+                <!-- CAJA -->
+
+                @hasrole('Técnico Farmacéutico|Químico Farmacéutico')
+                    <a
+
+                        href="{{ route('caja.index') }}"
+                        class="nav-link
+                        {{ request()->routeIs('caja.*') ? 'active' : '' }}"
+                    >
+
+                        <i class="bi bi-cash-coin me-2"></i>
+
+                        Caja
+
+                    </a>
+
+                @endhasrole
+
+                <!-- INVENTARIO -->
+
+                @hasanyrole('Técnico Farmacéutico|Químico Farmacéutico')
+                    <a
+                        href="{{ route('inventario.index') }}"
+                        class="nav-link
+                        {{ request()->routeIs('inventario.*') ? 'active' : '' }}"
+                    >
+
+                        <i class="bi bi-clipboard-data me-2"></i>
+
+                        Inventario
+
+                    </a>
+                @endhasanyrole
+
+
+                <!-- PRODUCTOS -->
+                @hasanyrole('Químico Farmacéutico|Técnico Farmacéutico')
+
+                    <a
+                        href="{{ route('productos.index') }}"
+                        class="nav-link
+                        {{ request()->routeIs('productos.*') ? 'active' : '' }}"
+                    >
+
+                        <i class="bi bi-box-seam me-2"></i>
+
+                        Productos
+
+                    </a>
+                @endhasanyrole
+
+                <!-- LOTES -->
+
+                @hasanyrole('Técnico Farmacéutico|Químico Farmacéutico|Bodeguero')
+
+                    <a
+                        href="{{ route('lotes.index') }}"
+                        class="nav-link
+                        {{ request()->routeIs('lotes.*') ? 'active' : '' }}"
+                    >
+
+                        <i class="bi bi-boxes me-2"></i>
+
+                        Lotes
+
+                    </a>
+                @endhasanyrole
+
+                <!-- COMPRAS / RECEPCIONES -->
+                @hasanyrole('Químico Farmacéutico|Bodeguero')
+                    <a
+                        href="{{ route('compras.index') }}"
+                        class="nav-link {{ request()->routeIs('compras.*') ? 'active' : '' }}"
+                    >
+                        <i class="bi bi-truck me-2"></i>
+                        Compras / Recepciones
+                    </a>
+                @endhasanyrole
+
+                <!-- VENTAS -->
+
+                @hasanyrole('Técnico Farmacéutico|Químico Farmacéutico')
+                    <a href="{{ route('ventas.index') }}" class="nav-link {{ request()->routeIs('ventas.*') ? 'active' : '' }}">
+                        <i class="bi bi-cart-check me-2"></i>Ventas
+                    </a>
+                @endhasanyrole
+
+
+                <!-- PACIENTES -->
+                @hasanyrole('Técnico Farmacéutico|Químico Farmacéutico')
+                    <a
+
+                        href="{{ route('pacientes.index') }}"
+                        class="nav-link
+                        {{ request()->routeIs('pacientes.*') ? 'active' : '' }}"
+                    >
+
+                        <i class="bi bi-person-heart me-2"></i>
+
+                        Pacientes
+
+                    </a>
+                @endhasanyrole
+
+
+                <!-- USUARIOS -->
+                @hasrole('Administrador')
+
+                    <a
+                        href="{{ route('usuarios.index') }}"
+                        class="nav-link
+                        {{ request()->routeIs('usuarios.*') ? 'active' : '' }}"
+                    >
+
+                        <i class="bi bi-people me-2"></i>
+
+                        Usuarios
+
+                    </a>
+                @endhasrole
+            </nav>
+
+        </aside>
+
+
+
+        <!-- =================================================
+             CONTENIDO
+        ================================================== -->
+
+        <main class="contenido">
+
+            @yield('content')
+
+        </main>
+
+
+    </div>
+
+
+    <!-- =====================================================
+         BOOTSTRAP JAVASCRIPT
+    ====================================================== -->
+
+    <script
+        src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js">
+    </script>
+
+
 
 
     <script>
@@ -1605,7 +1619,7 @@
     </script>
 
     @yield('scripts')
-
+@stack('scripts')
 </body>
 
 </html>

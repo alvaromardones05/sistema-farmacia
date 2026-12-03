@@ -314,180 +314,197 @@
 
     </div>
 
-    {{-- ================= TABLA ================= --}}
-    <div class="card border-0 shadow-sm">
 
-        <div class="table-responsive">
+    {{-- ================= CATÁLOGO DE INVENTARIO ================= --}}
 
-            <table class="table align-middle mb-0 tabla-stock">
+    <div class="inventario-grid">
 
-                <thead>
-                    <tr>
-                        <th>Producto</th>
-                        <th class="text-center">Lotes</th>
-                        <th class="text-end">Stock</th>
-                        <th class="text-center">Estado</th>
-                        <th class="text-end">Acciones</th>
-                    </tr>
-                </thead>
+        @forelse ($stock as $s)
 
-                <tbody>
+            @php
+                $cantidad = (int) $s->cantidad_total;
+                $critico = $s->producto?->stock_critico ?? 0;
+                $minimo = $s->producto?->stock_minimo ?? 0;
 
-                    @forelse ($stock as $s)
+                $descuadrePendiente = ($descuadresPendientes ?? collect())
+                    ->first(function ($descuadre) use ($s, $ubicacionActual) {
+                        return (int) $descuadre->producto_id === (int) $s->producto_id
+                            && (int) $descuadre->ubicacion_id === (int) $ubicacionActual->id;
+                    });
 
-                        @php
-                            $cantidad = (int) $s->cantidad_total;
-                            $critico = $s->producto?->stock_critico ?? 0;
-                            $minimo = $s->producto?->stock_minimo ?? 0;
+                if ($cantidad <= 0) {
+                    [$estadoTexto, $estadoBadge] = ['Agotado', 'secondary'];
+                } elseif ($cantidad <= $critico) {
+                    [$estadoTexto, $estadoBadge] = ['Crítico', 'danger'];
+                } elseif ($cantidad <= $minimo) {
+                    [$estadoTexto, $estadoBadge] = ['Bajo', 'warning'];
+                } else {
+                    [$estadoTexto, $estadoBadge] = ['Normal', 'success'];
+                }
+            @endphp
 
-                            $descuadrePendiente = ($descuadresPendientes ?? collect())
-                                ->first(function ($descuadre) use ($s, $ubicacionActual) {
-                                    return (int) $descuadre->producto_id === (int) $s->producto_id
-                                        && (int) $descuadre->ubicacion_id === (int) $ubicacionActual->id;
-                                });
+            <article class="inventario-grid-card">
 
-                            if ($cantidad <= 0) {
-                                [$estadoTexto, $estadoBadge] = ['Agotado', 'secondary'];
-                            } elseif ($cantidad <= $critico) {
-                                [$estadoTexto, $estadoBadge] = ['Crítico', 'danger'];
-                            } elseif ($cantidad <= $minimo) {
-                                [$estadoTexto, $estadoBadge] = ['Bajo', 'warning'];
-                            } else {
-                                [$estadoTexto, $estadoBadge] = ['Normal', 'success'];
-                            }
-                        @endphp
+                {{-- ENCABEZADO --}}
+                <div class="inventario-grid-header">
 
-                        <tr>
+                    <div class="inventario-grid-icon">
+                        <i class="bi bi-box-seam"></i>
+                    </div>
 
-                            <td>
-                                <div class="producto-cell">
-                                    <span class="producto-nombre">
-                                        {{ $s->producto?->nombre }}
-                                    </span>
+                    <span class="badge text-bg-{{ $descuadrePendiente ? 'warning' : $estadoBadge }}">
+                        {{ $descuadrePendiente ? 'Pendiente de aprobación' : $estadoTexto }}
+                    </span>
 
-                                    <span class="producto-codigo">
-                                        {{ $s->producto?->codigo_interno }}
-                                    </span>
-                                </div>
-                            </td>
+                </div>
 
-                            <td class="text-center">
-                                <span class="badge text-bg-light border">
-                                    {{ $s->lotes_count }}
-                                    {{ $s->lotes_count == 1 ? 'lote' : 'lotes' }}
-                                </span>
-                            </td>
+                {{-- PRODUCTO --}}
+                <div class="inventario-grid-producto">
 
-                            <td class="text-end">
-                                <span class="cantidad-valor">
-                                    {{ $cantidad }}
-                                </span>
+                    <h6>
+                        {{ $s->producto?->nombre ?? 'Producto no disponible' }}
+                    </h6>
 
-                                <span class="cantidad-unidad">
-                                    uds
-                                </span>
-                            </td>
+                    <div>
+                        {{ $s->producto?->codigo_interno ?? 'Sin código' }}
+                    </div>
 
-                            <td class="text-center">
+                    @if($s->producto?->concentracion)
+                        <small>{{ $s->producto->concentracion }}</small>
+                    @endif
 
-                                @if($descuadrePendiente)
+                    @if($descuadrePendiente)
+                        <small class="text-warning d-block mt-1">
+                            Ajuste:
+                            {{ $descuadrePendiente->diferencia > 0 ? '+' : '' }}
+                            {{ $descuadrePendiente->diferencia }} uds
+                        </small>
+                    @endif
 
-                                    <span class="badge text-bg-warning">
-                                        <i class="bi bi-hourglass-split me-1"></i>
-                                        Pendiente de aprobación
-                                    </span>
+                </div>
 
-                                    <div class="small text-muted mt-1">
-                                        Ajuste:
-                                        {{ $descuadrePendiente->diferencia > 0 ? '+' : '' }}
-                                        {{ $descuadrePendiente->diferencia }} uds
-                                    </div>
+                {{-- INFORMACIÓN --}}
+                <div class="inventario-grid-info">
 
-                                @else
+                    <div>
+                        <span>Stock actual</span>
+                        <strong>{{ $cantidad }}</strong>
+                        <small>unidades</small>
+                    </div>
 
-                                    <span class="badge text-bg-{{ $estadoBadge }}">
-                                        {{ $estadoTexto }}
-                                    </span>
+                    <div>
+                        <span>Lotes</span>
+                        <strong>{{ $s->lotes_count }}</strong>
+                        <small>registrados</small>
+                    </div>
 
-                                @endif
+                </div>
 
-                            </td>
+                {{-- UBICACIÓN --}}
+                <div class="inventario-grid-ubicacion">
+                    <i class="bi bi-geo-alt me-1"></i>
+                    {{ $ubicacionActual->nombre }}
+                </div>
 
-                            <td class="text-end">
+                {{-- ACCIONES --}}
+                @can('gestionar_stock')
 
-                                @can('gestionar_stock')
-                                    @if(in_array($ubicacionActual->tipo, ['bodega', 'frigorifica', 'vitrina', 'vitrina_refrigerada'], true))
+                    @if(in_array($ubicacionActual->tipo, [
+                        'bodega',
+                        'frigorifica',
+                        'vitrina',
+                        'vitrina_refrigerada'
+                    ], true))
 
-                                    <button type="button"
-                                            class="btn btn-sm btn-outline-success"
-                                            onclick="openTraslado(this)"
-                                            data-producto-id="{{ $s->producto_id }}"
-                                            data-producto-nombre="{{ $s->producto?->nombre }}"
-                                            data-producto-codigo="{{ $s->producto?->codigo_interno }}"
-                                            data-producto-detalle="{{ $s->producto?->concentracion }}"
-                                            data-producto-condicion="{{ $s->producto?->condicion_almacenamiento }}"
-                                            data-ubicacion-id="{{ $ubicacionActual->id }}"
-                                            data-ubicacion-tipo="{{ $ubicacionActual->tipo }}"
-                                            data-ubicacion-nombre="{{ $ubicacionActual->nombre }}">
-                                        <i class="bi bi-arrow-left-right me-1"></i> Trasladar
-                                    </button>
+                        <div class="inventario-grid-actions">
 
-                                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="openAjuste(this)"
+                            @if($cantidad > 0)
+
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-success"
+                                        onclick="openTraslado(this)"
+                                        data-producto-id="{{ $s->producto_id }}"
+                                        data-producto-nombre="{{ $s->producto?->nombre }}"
+                                        data-producto-codigo="{{ $s->producto?->codigo_interno }}"
+                                        data-producto-detalle="{{ $s->producto?->concentracion }}"
+                                        data-producto-condicion="{{ $s->producto?->condicion_almacenamiento }}"
+                                        data-ubicacion-id="{{ $ubicacionActual->id }}"
+                                        data-ubicacion-tipo="{{ $ubicacionActual->tipo }}"
+                                        data-ubicacion-nombre="{{ $ubicacionActual->nombre }}">
+                                    <i class="bi bi-arrow-left-right me-1"></i>
+                                    Trasladar
+                                </button>
+
+                            @endif
+
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-secondary"
+                                    onclick="openAjuste(this)"
+                                    data-producto-id="{{ $s->producto_id }}"
+                                    data-producto-nombre="{{ $s->producto?->nombre }}"
+                                    data-producto-codigo="{{ $s->producto?->codigo_interno }}"
+                                    data-ubicacion-id="{{ $ubicacionActual->id }}"
+                                    data-ubicacion-nombre="{{ $ubicacionActual->nombre }}"
+                                    data-controlado="{{ $s->producto?->es_controlado ? 1 : 0 }}">
+                                <i class="bi bi-sliders me-1"></i>
+                                Ajustar
+                            </button>
+
+                            @if($cantidad > 0)
+
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-warning"
+                                        onclick="openNoApto(this)"
                                         data-producto-id="{{ $s->producto_id }}"
                                         data-producto-nombre="{{ $s->producto?->nombre }}"
                                         data-producto-codigo="{{ $s->producto?->codigo_interno }}"
                                         data-ubicacion-id="{{ $ubicacionActual->id }}"
-                                        data-ubicacion-nombre="{{ $ubicacionActual->nombre }}"
-                                        data-controlado="{{ $s->producto?->es_controlado ? 1 : 0 }}">
-                                        <i class="bi bi-sliders"></i> Ajustar
-                                    </button>
+                                        data-ubicacion-nombre="{{ $ubicacionActual->nombre }}">
+                                    <i class="bi bi-exclamation-triangle me-1"></i>
+                                    Marcar como no apto
+                                </button>
 
-                                    <button type="button"
-                                            class="btn btn-sm btn-outline-warning"
-                                            onclick="openNoApto(this)"
-                                            data-producto-id="{{ $s->producto_id }}"
-                                            data-producto-nombre="{{ $s->producto?->nombre }}"
-                                            data-producto-codigo="{{ $s->producto?->codigo_interno }}"
-                                            data-ubicacion-id="{{ $ubicacionActual->id }}"
-                                            data-ubicacion-nombre="{{ $ubicacionActual->nombre }}">
-                                        Marcar como no apto
-                                    </button>
+                            @endif
 
-                                    @endif
-                                @endcan
-                            </td>
+                        </div>
 
-                        </tr>
+                    @endif
 
-                    @empty
+                @endcan
 
-                        <tr>
-                            <td colspan="5"
-                                class="text-center text-muted py-5">
+            </article>
 
-                                <i class="bi bi-inbox fs-3 d-block mb-2"></i>
+        @empty
 
-                                No hay productos con stock en
-                                {{ $ubicacionActual->nombre }}.
+            <div class="inventario-grid-empty">
+                <i class="bi bi-inbox"></i>
+                <h6>No se encontraron productos</h6>
+                <p>
+                    @if(request()->filled('producto_id') || request()->filled('buscar'))
+                        No hay productos que coincidan con los filtros aplicados.
+                    @else
+                        No hay productos con stock en {{ $ubicacionActual->nombre }}.
+                    @endif
+                </p>
 
-                            </td>
-                        </tr>
-
-                    @endforelse
-
-                </tbody>
-
-            </table>
-
-        </div>
-
-        @if ($stock->hasPages())
-            <div class="card-footer bg-white border-0">
-                {{ $stock->links() }}
+                @if(request()->filled('producto_id') || request()->filled('buscar'))
+                    <a href="{{ route('inventario.index', ['tipo' => $tipoActual]) }}"
+                       class="btn btn-sm btn-outline-secondary">
+                        Limpiar filtros
+                    </a>
+                @endif
             </div>
-        @endif
+
+        @endforelse
 
     </div>
+
+    @if($stock->hasPages())
+        <div class="mt-4">
+            {{ $stock->withQueryString()->links() }}
+        </div>
+    @endif
+
 
 </div>
 
