@@ -1618,6 +1618,77 @@
         })();
     </script>
 
+    <script>
+        window.rutChilenoValido = function (rut) {
+            const valor = String(rut).trim();
+            const formatoValido = /^(?:\d{7,8}|\d{1,2}(?:\.\d{3}){2})-?[\dkK]$/;
+            if (!formatoValido.test(valor)) return false;
+
+            const digitos = valor.replace(/[.-]/g, '').toUpperCase();
+            const cuerpo = digitos.slice(0, -1);
+            let suma = 0;
+            let factor = 2;
+
+            for (let indice = cuerpo.length - 1; indice >= 0; indice--) {
+                suma += Number(cuerpo[indice]) * factor;
+                factor = factor === 7 ? 2 : factor + 1;
+            }
+
+            const resto = 11 - (suma % 11);
+            const digitoCalculado = resto === 11 ? '0' : resto === 10 ? 'K' : String(resto);
+            return digitos.slice(-1) === digitoCalculado;
+        };
+
+        document.querySelectorAll('[data-rut]').forEach((input) => {
+            const teniaErrorServidor = input.classList.contains('is-invalid');
+            let feedback = input.parentElement.querySelector('.invalid-feedback');
+
+            if (!feedback) {
+                feedback = document.createElement('div');
+                feedback.className = 'invalid-feedback rut-feedback';
+                input.insertAdjacentElement('afterend', feedback);
+            }
+
+            const validarCampo = () => {
+                const valor = input.value.trim();
+                if (!valor) {
+                    if (input.dataset.rutClientInvalid === 'true') {
+                        delete input.dataset.rutClientInvalid;
+                        if (!teniaErrorServidor) input.classList.remove('is-invalid');
+                        if (feedback.classList.contains('rut-feedback')) feedback.textContent = '';
+                    }
+                    return true;
+                }
+
+                if (!window.rutChilenoValido(valor)) {
+                    input.classList.add('is-invalid');
+                    input.dataset.rutClientInvalid = 'true';
+                    feedback.textContent = 'El RUT ingresado no es válido.';
+                    return false;
+                }
+
+                if (input.dataset.rutClientInvalid === 'true') {
+                    delete input.dataset.rutClientInvalid;
+                    if (!teniaErrorServidor) input.classList.remove('is-invalid');
+                    if (feedback.classList.contains('rut-feedback')) feedback.textContent = '';
+                }
+
+                return true;
+            };
+
+            input.addEventListener('blur', validarCampo);
+            input.addEventListener('input', () => {
+                if (input.dataset.rutClientInvalid === 'true') validarCampo();
+            });
+            input.form?.addEventListener('submit', (event) => {
+                if (!validarCampo()) {
+                    event.preventDefault();
+                    input.focus();
+                }
+            });
+        });
+    </script>
+
     @yield('scripts')
 @stack('scripts')
 </body>

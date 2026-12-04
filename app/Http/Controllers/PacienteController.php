@@ -2,8 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Paciente;
 use App\Models\Convenio;
+use App\Models\Paciente;
+use App\Support\Rut;
 use Illuminate\Http\Request;
 
 class PacienteController extends Controller
@@ -36,7 +37,7 @@ class PacienteController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'rut' => 'required|string|max:12|unique:pacientes,rut',
+            'rut' => ['required', 'string', 'max:12', Rut::regla(), 'unique:pacientes,rut'],
             'nombres' => 'required|string|max:100',
             'apellidos' => 'required|string|max:100',
             'fecha_nacimiento' => 'nullable|date|before:today',

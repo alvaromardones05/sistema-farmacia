@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Medico;
+use App\Support\Rut;
 use Illuminate\Http\Request;
 
 class MedicoController extends Controller
@@ -15,7 +16,7 @@ class MedicoController extends Controller
     public function store(Request $request)
     {
         $datos = $request->validate([
-            'rut' => 'required|string|max:12|unique:medicos,rut',
+            'rut' => ['required', 'string', 'max:12', Rut::regla(), 'unique:medicos,rut'],
             'nombres' => 'required|string|max:100',
             'apellidos' => 'required|string|max:100',
             'registro_profesional' => 'nullable|string|max:100',

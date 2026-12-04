@@ -6,7 +6,7 @@
 <form action="{{ route('medicos.store') }}" method="POST" class="card border-0 shadow-sm">
     @csrf
     <div class="card-body"><div class="row g-3">
-        <div class="col-md-4"><label for="rut" class="form-label">RUT *</label><input id="rut" name="rut" value="{{ old('rut') }}" maxlength="12" class="form-control" required></div>
+        <div class="col-md-4"><label for="rut" class="form-label">RUT *</label><input id="rut" name="rut" value="{{ old('rut') }}" maxlength="12" class="form-control" data-rut required></div>
         <div class="col-md-4"><label for="nombres" class="form-label">Nombres *</label><input id="nombres" name="nombres" value="{{ old('nombres') }}" maxlength="100" class="form-control" required></div>
         <div class="col-md-4"><label for="apellidos" class="form-label">Apellidos *</label><input id="apellidos" name="apellidos" value="{{ old('apellidos') }}" maxlength="100" class="form-control" required></div>
         <div class="col-md-6"><label for="registro_profesional" class="form-label">Registro profesional (opcional)</label><input id="registro_profesional" name="registro_profesional" value="{{ old('registro_profesional') }}" maxlength="100" class="form-control"></div>

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Proveedor;
+use App\Support\Rut;
 use Illuminate\Http\Request;
 
 class ProveedorController extends Controller
@@ -37,7 +38,7 @@ class ProveedorController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'rut' => 'required|string|max:12|unique:proveedores,rut',
+            'rut' => ['required', 'string', 'max:12', Rut::regla(), 'unique:proveedores,rut'],
             'nombre_razon_social' => 'required|string|max:200',
             'contacto_nombre' => 'nullable|string|max:100',
             'telefono' => 'nullable|string|max:20',
@@ -64,7 +65,7 @@ class ProveedorController extends Controller
     public function update(Request $request, Proveedor $proveedor)
     {
         $validated = $request->validate([
-            'rut' => 'required|string|max:12|unique:proveedores,rut,' . $proveedor->id,
+            'rut' => ['required', 'string', 'max:12', Rut::regla(), 'unique:proveedores,rut,' . $proveedor->id],
             'nombre_razon_social' => 'required|string|max:200',
             'contacto_nombre' => 'nullable|string|max:100',
             'telefono' => 'nullable|string|max:20',

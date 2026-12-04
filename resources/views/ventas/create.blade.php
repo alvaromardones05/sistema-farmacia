@@ -602,7 +602,7 @@
                             </div>
 
                             <div id="campos_factura" class="d-none mb-2 p-2 bg-light rounded border">
-                                <input type="text" name="rut_empresa" id="rut_empresa" class="form-control form-control-sm mb-2" placeholder="RUT empresa * (76.543.210-K)">
+                                <input type="text" name="rut_empresa" id="rut_empresa" class="form-control form-control-sm mb-2" placeholder="RUT empresa * (76.543.210-3)" data-rut>
                                 <input type="text" name="razon_social" id="razon_social" class="form-control form-control-sm" placeholder="Razón social *">
                             </div>
 
@@ -1201,7 +1201,14 @@
                 }
 
                 function buscarPaciente() {
-                    const rut = normalizarRut(pacienteRutInput.value);
+                    const rutIngresado = pacienteRutInput.value.trim();
+                    if (rutIngresado && !window.rutChilenoValido(rutIngresado)) {
+                        pacienteInput.value = '';
+                        mostrarPaciente('RUT no válido.');
+                        return;
+                    }
+
+                    const rut = normalizarRut(rutIngresado);
                     const paciente = rut ? pacientes.find(p => normalizarRut(p.rut) === rut) : null;
                     pacienteInput.value = paciente ? String(paciente.id) : '';
                     mostrarPaciente(rut ? 'No encontrado. Puedes registrar uno nuevo.' : 'Ingresa un RUT.');

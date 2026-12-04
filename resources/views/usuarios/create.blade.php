@@ -19,7 +19,7 @@
             <div class="row g-3">
                 <div class="col-md-6"><label class="form-label" for="name">Nombre *</label><input id="name" name="name" value="{{ old('name') }}" class="form-control" required></div>
                 <div class="col-md-6"><label class="form-label" for="apellidos">Apellidos *</label><input id="apellidos" name="apellidos" value="{{ old('apellidos') }}" class="form-control" required></div>
-                <div class="col-md-4"><label class="form-label" for="rut">RUT *</label><input id="rut" name="rut" value="{{ old('rut') }}" class="form-control" required></div>
+                <div class="col-md-4"><label class="form-label" for="rut">RUT *</label><input id="rut" name="rut" value="{{ old('rut') }}" class="form-control" data-rut required></div>
                 <div class="col-md-4"><label class="form-label" for="telefono">Teléfono</label><input id="telefono" name="telefono" value="{{ old('telefono') }}" class="form-control"></div>
                 <div class="col-md-4"><label class="form-label" for="role">Rol *</label><select id="role" name="role" class="form-select" required><option value="">Selecciona un rol</option>@foreach ($roles as $role)<option value="{{ $role->name }}" @selected(old('role') === $role->name)>{{ $role->name }}</option>@endforeach</select></div>
                 <div class="col-md-6"><label class="form-label" for="email">Email *</label><input id="email" type="email" name="email" value="{{ old('email') }}" class="form-control" required></div>

@@ -26,6 +26,7 @@
                             name="rut"
                             class="form-control @error('rut') is-invalid @enderror"
                             value="{{ old('rut') }}"
+                            data-rut
                             required
                         >
                         @error('rut')

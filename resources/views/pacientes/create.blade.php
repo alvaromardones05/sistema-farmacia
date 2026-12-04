@@ -34,7 +34,7 @@
 
                 <div class="col-md-4">
                     <label class="form-label">RUT *</label>
-                    <input name="rut" value="{{ old('rut') }}" class="form-control" required placeholder="12345678-9">
+                    <input name="rut" value="{{ old('rut') }}" class="form-control" required placeholder="12345678-5" data-rut>
                 </div>
 
                 <div class="col-md-4">

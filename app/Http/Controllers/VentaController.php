@@ -8,6 +8,7 @@ use App\Models\DocumentoTributario;
 use App\Models\MovimientoCaja;
 use App\Models\Paciente;
 use App\Models\Pago;
+use App\Models\Promocion;
 use App\Models\Producto;
 use App\Models\Receta;
 use App\Models\RecetaDetalle;
@@ -18,7 +19,7 @@ use App\Models\VentaDetalle;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-use App\Models\Promocion;
+use App\Support\Rut;
 
 class VentaController extends Controller
 {
@@ -453,7 +454,7 @@ class VentaController extends Controller
             'detalles' => ['required','array','min:1',],
 
             'tipo_documento' => 'required|in:boleta,factura',
-            'rut_empresa' => ['required_if:tipo_documento,factura', 'nullable', 'string', 'max:20', 'regex:/^[0-9.]{7,10}-[0-9kK]$/'],
+            'rut_empresa' => ['required_if:tipo_documento,factura', 'nullable', 'string', 'max:20', Rut::regla()],
             'razon_social' => 'required_if:tipo_documento,factura|nullable|string|max:255',
 
             'detalles.*.producto_id' => ['required','integer','distinct','exists:productos,id',],
@@ -478,8 +479,6 @@ class VentaController extends Controller
 
 
             'paciente_id.exists' => 'El paciente seleccionado no existe.',
-
-            'rut_empresa.regex' => 'El RUT de la empresa no tiene un formato válido (ej: 76.543.210-K).',
 
             'detalles.*.receta_detalle_id.exists' => 'El detalle de receta seleccionado no existe.',
         ]);

@@ -316,6 +316,38 @@ class VentaCajaFlowTest extends TestCase
         $this->assertSame(5, $this->stockActual());
     }
 
+    public function test_factura_rechaza_un_rut_con_digito_verificador_incorrecto(): void
+    {
+        $this->abrirCajaDirecto();
+
+        $this->actingAs($this->cajero)
+            ->post(route('ventas.store'), $this->datosVenta(1, [
+                'tipo_documento' => 'factura',
+                'rut_empresa' => '12.345.678-9',
+                'razon_social' => 'Empresa de prueba',
+            ]))
+            ->assertSessionHasErrors('rut_empresa');
+
+        $this->assertSame(0, Venta::count());
+        $this->assertSame(5, $this->stockActual());
+    }
+
+    public function test_factura_acepta_un_rut_valido_con_k(): void
+    {
+        $this->abrirCajaDirecto();
+
+        $this->actingAs($this->cajero)
+            ->post(route('ventas.store'), $this->datosVenta(1, [
+                'tipo_documento' => 'factura',
+                'rut_empresa' => '6.000.000-k',
+                'razon_social' => 'Empresa de prueba',
+            ]))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('6.000.000-k', Venta::firstOrFail()->rut_empresa);
+        $this->assertSame(4, $this->stockActual());
+    }
+
     public function test_venta_sin_productos_es_rechazada(): void
     {
         $this->abrirCajaDirecto();

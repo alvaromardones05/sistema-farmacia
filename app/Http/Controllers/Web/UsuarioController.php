@@ -4,10 +4,11 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use Spatie\Permission\Models\Role;
-use Illuminate\View\View;
-use Illuminate\Http\RedirectResponse;
+use App\Support\Rut;
 use Illuminate\Http\Request;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\View\View;
+use Spatie\Permission\Models\Role;
 
 class UsuarioController extends Controller
 {
@@ -26,7 +27,7 @@ class UsuarioController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'rut' => 'required|string|max:12|unique:users,rut',
+            'rut' => ['required', 'string', 'max:12', Rut::regla(), 'unique:users,rut'],
             'name' => 'required|string|max:255',
             'apellidos' => 'required|string|max:100',
             'email' => 'required|email|unique:users',
@@ -66,7 +67,7 @@ class UsuarioController extends Controller
     public function update(Request $request, User $usuario): RedirectResponse
     {
         $validated = $request->validate([
-            'rut' => 'required|string|max:12|unique:users,rut,' . $usuario->id,
+            'rut' => ['required', 'string', 'max:12', Rut::regla(), 'unique:users,rut,' . $usuario->id],
             'name' => 'required|string|max:255',
             'apellidos' => 'required|string|max:100',
             'email' => 'required|email|unique:users,email,' . $usuario->id,
