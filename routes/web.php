@@ -93,8 +93,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // LOTES
         Route::resource('lotes', LoteController::class);
 
-        // VENTAS
-        Route::resource('ventas', VentaController::class);
     });
 
     // =================================================
