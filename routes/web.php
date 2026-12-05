@@ -94,21 +94,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::resource('lotes', LoteController::class);
 
         // VENTAS
-        Route::resource('ventas', VentaController::class)->except(['create']);
+        Route::resource('ventas', VentaController::class);
     });
-
-
-    // =================================================
-    // ADMINISTRADOR
-    // USUARIOS
-    // =================================================
-
-    Route::middleware('role:Administrador')->group(function () {
-
-        Route::resource('usuarios', UsuarioController::class);
-    });
-
-
 
     // =================================================
     // VENTAS
