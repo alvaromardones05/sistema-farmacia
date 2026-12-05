@@ -149,9 +149,7 @@ public function store(Request $request, OrdenCompra $orden)
                     );
                 }
 
-                $pendiente =
-                    (int) $detalleOrden->cantidad_solicitada
-                    - (int) $detalleOrden->cantidad_recibida;
+                $pendiente = $detalleOrden->cantidadPendiente();
 
                 if ($pendiente <= 0) {
                     continue;
@@ -691,14 +689,7 @@ public function store(Request $request, OrdenCompra $orden)
                     ->lockForUpdate()
                     ->firstOrFail();
 
-                $pendiente =
-                    (int)
-                        $detalleOrden
-                            ->cantidad_solicitada
-                    -
-                    (int)
-                        $detalleOrden
-                            ->cantidad_recibida;
+                $pendiente = $detalleOrden->cantidadPendiente();
 
                 if (
                     $cantidadAceptadaTotal >
@@ -721,9 +712,8 @@ public function store(Request $request, OrdenCompra $orden)
                         $nuevaCantidad,
 
                     'estado_linea' =>
-                        $nuevaCantidad >=
-                        $detalleOrden
-                            ->cantidad_solicitada
+                        $nuevaCantidad + (int) $detalleOrden->cantidad_cerrada >=
+                        $detalleOrden->cantidad_solicitada
                             ? 'recibida'
                             : 'parcial',
                 ]);

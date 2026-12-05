@@ -18,6 +18,7 @@ class OrdenCompra extends Model
         'fecha_entrega_esperada',
         'estado',
         'usuario_id',
+        'orden_origen_id',
         'observaciones',
     ];
 
@@ -47,13 +48,39 @@ class OrdenCompra extends Model
         return $this->hasMany(RecepcionMercaderia::class, 'orden_compra_id');
     }
 
+    public function ordenOrigen()
+    {
+        return $this->belongsTo(OrdenCompra::class, 'orden_origen_id');
+    }
+
+    public function ordenesReposicion()
+    {
+        return $this->hasMany(OrdenCompra::class, 'orden_origen_id');
+    }
+
+    public function cierresSaldo()
+    {
+        return $this->hasMany(CierreSaldoCompra::class, 'orden_compra_id');
+    }
+
+    public function tieneRecepcionPendiente(): bool
+    {
+        return $this->recepciones()->where('estado', 'pendiente')->exists();
+    }
+
+    public function tieneSaldoPendiente(): bool
+    {
+        return $this->detalles
+            ->where('estado_linea', '!=', 'cancelada')
+            ->contains(fn (OrdenCompraDetalle $detalle) => $detalle->cantidadPendiente() > 0);
+    }
+
     public function puedeRecibirMercaderia(): bool
     {
         return in_array($this->estado, ['pendiente', 'confirmada', 'parcial'])
-            && !$this->recepciones()->where('estado', 'pendiente')->exists()
-            && $this->detalles()
+            && !$this->tieneRecepcionPendiente()
+            && $this->detalles
                 ->where('estado_linea', '!=', 'cancelada')
-                ->whereColumn('cantidad_recibida', '<', 'cantidad_solicitada')
-                ->exists();
+                ->contains(fn (OrdenCompraDetalle $detalle) => $detalle->cantidadPendiente() > 0);
     }
 }

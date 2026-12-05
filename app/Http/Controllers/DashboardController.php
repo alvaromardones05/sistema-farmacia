@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\DescuadreStockControlado;
 use App\Models\Lote;
 use App\Models\Producto;
+use App\Models\RecepcionMercaderia;
 use App\Models\Venta;
 use App\Models\Receta; // Asegúrate de importar tu modelo de Recetas
 use Illuminate\View\View;
@@ -12,18 +13,25 @@ use Illuminate\Support\Facades\DB;
 use App\Models\VentaDetalle;
 use App\Models\Canje;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 
 class DashboardController extends Controller
 {
-    public function index(): View
+    public function index(): View|RedirectResponse
     {
         $usuario = auth()->user();
-        $puedeVerInventario = $usuario->can('ver_stock');
-        $puedeAccederVentas = $usuario->hasAnyRole([
+
+        if ($usuario->hasRole('Bodeguero')) {
+            return redirect()->route('compras.index');
+        }
+
+        $esBodeguero = $usuario->hasRole('Bodeguero');
+        $puedeVerInventario = !$esBodeguero && $usuario->can('ver_stock');
+        $puedeAccederVentas = !$esBodeguero && $usuario->hasAnyRole([
             'Químico Farmacéutico',
             'Técnico Farmacéutico',
         ]);
-        $puedeVerVentas = $puedeAccederVentas || $usuario->can('ver_reportes_globales');
+        $puedeVerVentas = !$esBodeguero && ($puedeAccederVentas || $usuario->can('ver_reportes_globales'));
         $puedeRevisarDescuadres = $usuario->hasRole('Químico Farmacéutico');
 
         $hoy = today();
@@ -37,7 +45,14 @@ class DashboardController extends Controller
             'lotes_por_vencer' => null,
             'descuadres_pendientes' => null,
             'recetas_pendientes' => null,
+            'recepciones_pendientes' => null,
         ];
+
+        if ($esBodeguero) {
+            $metricas['recepciones_pendientes'] = RecepcionMercaderia::where('usuario_id', $usuario->id)
+                ->where('estado', 'pendiente')
+                ->count();
+        }
 
         $productosCriticos = collect();
         $lotesPorVencer = collect();
@@ -174,7 +189,8 @@ class DashboardController extends Controller
             'topProductosLabels',  // <-- AGREGAR
             'topProductosData',     // <-- AGREGAR
             'puedeVerCanjes',
-            'esQuimico'
+            'esQuimico',
+            'esBodeguero'
         ));
     }
 
@@ -205,6 +221,16 @@ class DashboardController extends Controller
     public function kpis(): JsonResponse
     {
         $usuario = auth()->user();
+
+        if ($usuario->hasRole('Bodeguero')) {
+            return response()->json([
+                'actualizado' => now()->format('H:i'),
+                'recepciones_pendientes' => RecepcionMercaderia::where('usuario_id', $usuario->id)
+                    ->where('estado', 'pendiente')
+                    ->count(),
+            ]);
+        }
+
         $esQuimico = $usuario->hasRole('Químico Farmacéutico');
         $puedeVerInventario = $usuario->can('ver_stock');
         $puedeVerVentas = $usuario->hasAnyRole(['Químico Farmacéutico', 'Técnico Farmacéutico'])

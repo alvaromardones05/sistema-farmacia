@@ -4,6 +4,8 @@ namespace Tests\Feature\Auth;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
 class AuthenticationTest extends TestCase
@@ -28,6 +30,35 @@ class AuthenticationTest extends TestCase
 
         $this->assertAuthenticated();
         $response->assertRedirect(route('dashboard', absolute: false));
+    }
+
+    public function test_bodeguero_is_redirected_to_receiving_after_login(): void
+    {
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        $role = Role::findOrCreate('Bodeguero', 'web');
+        $user = User::factory()->create();
+        $user->assignRole($role);
+
+        $response = $this->withSession([
+            'url.intended' => route('dashboard', absolute: false),
+        ])->post('/login', [
+            'email' => $user->email,
+            'password' => 'password',
+        ]);
+
+        $response->assertRedirect(route('compras.index', absolute: false));
+    }
+
+    public function test_bodeguero_cannot_view_dashboard_directly(): void
+    {
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        $role = Role::findOrCreate('Bodeguero', 'web');
+        $user = User::factory()->create();
+        $user->assignRole($role);
+
+        $response = $this->actingAs($user)->get(route('dashboard'));
+
+        $response->assertRedirect(route('compras.index', absolute: false));
     }
 
     public function test_users_can_not_authenticate_with_invalid_password(): void

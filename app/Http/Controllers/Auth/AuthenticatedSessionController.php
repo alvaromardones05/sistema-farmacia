@@ -28,6 +28,10 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
+        if ($request->user()->hasRole('Bodeguero')) {
+            return redirect()->route('compras.index');
+        }
+
         return redirect()->intended(route('dashboard', absolute: false));
     }
 

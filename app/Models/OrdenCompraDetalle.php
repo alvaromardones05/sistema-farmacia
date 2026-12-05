@@ -17,11 +17,15 @@ class OrdenCompraDetalle extends Model
         'cantidad_solicitada',
         'precio_unitario',
         'cantidad_recibida',
+        'cantidad_cerrada',
         'estado_linea',
     ];
 
     protected $casts = [
         'precio_unitario' => 'decimal:2',
+        'cantidad_solicitada' => 'integer',
+        'cantidad_recibida' => 'integer',
+        'cantidad_cerrada' => 'integer',
     ];
 
     // Relaciones
@@ -33,5 +37,25 @@ class OrdenCompraDetalle extends Model
     public function producto()
     {
         return $this->belongsTo(Producto::class, 'producto_id');
+    }
+
+    public function cierresSaldo()
+    {
+        return $this->hasMany(CierreSaldoCompra::class, 'orden_compra_detalle_id');
+    }
+
+    public function cantidadPendiente(): int
+    {
+        return max(
+            0,
+            (int) $this->cantidad_solicitada
+            - (int) $this->cantidad_recibida
+            - (int) $this->cantidad_cerrada
+        );
+    }
+
+    public function getCantidadPendienteAttribute(): int
+    {
+        return $this->cantidadPendiente();
     }
 }

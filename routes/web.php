@@ -94,7 +94,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::resource('lotes', LoteController::class);
 
         // VENTAS
-        Route::resource('ventas', VentaController::class);
+        Route::resource('ventas', VentaController::class)->except(['create']);
     });
 
 
@@ -401,6 +401,12 @@ Route::middleware('permission:cerrar_caja')->group(function () {
         Route::post('/compras', [OrdenCompraController::class, 'store'])
             ->middleware('role:Químico Farmacéutico')
             ->name('compras.store');
+
+        Route::post('/compras/{orden}/cerrar-saldo', [OrdenCompraController::class, 'cerrarSaldo'])
+            ->middleware('role:Químico Farmacéutico')
+            ->whereNumber('orden')
+            ->name('compras.cerrar-saldo');
+
 
         Route::post('/compras/recepciones/{recepcion}/aprobar', [RecepcionMercaderiaController::class, 'aprobar'])
             ->whereNumber('recepcion')

@@ -6,9 +6,11 @@ use App\Models\OrdenCompra;
 use App\Models\OrdenCompraDetalle;
 use App\Models\Proveedor;
 use App\Models\Producto;
+use App\Models\CierreSaldoCompra;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Validation\ValidationException;
 
 
 class OrdenCompraController extends Controller
@@ -129,7 +131,11 @@ class OrdenCompraController extends Controller
         $orden->load([
             'proveedor',
             'usuario',
+            'ordenOrigen',
+            'ordenesReposicion',
             'detalles.producto',
+            'detalles.cierresSaldo.usuario',
+            'cierresSaldo.usuario',
             'recepciones.usuario',
         ]);
 
@@ -165,5 +171,136 @@ class OrdenCompraController extends Controller
         $orden->load(['proveedor', 'detalles.producto']);
         $pdf = Pdf::loadView('pdf.acta_recepcion', compact('orden'))->setPaper('a4', 'landscape');
         return $pdf->download("Acta_Recepcion_{$orden->numero_orden}.pdf");
+    }
+
+    public function cerrarSaldo(Request $request, OrdenCompra $orden)
+    {
+        abort_unless(auth()->user()->hasRole('Químico Farmacéutico'), 403);
+
+        $validated = $request->validate([
+            'tipo_cierre' => 'required|in:nota_credito,perdida',
+            'numero_documento' => 'required|string|max:100',
+            'observacion' => 'nullable|string|max:2000',
+            'volver_a_pedir' => 'nullable|boolean',
+        ], [
+            'tipo_cierre.required' => 'Selecciona el tipo de cierre.',
+            'tipo_cierre.in' => 'El tipo de cierre no es válido.',
+            'numero_documento.required' => 'El número de documento es obligatorio.',
+        ]);
+
+        $volverAPedir = $request->boolean('volver_a_pedir');
+
+        try {
+            $ordenReposicion = DB::transaction(function () use ($orden, $validated, $volverAPedir) {
+                $actual = OrdenCompra::whereKey($orden->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                if ($actual->tieneRecepcionPendiente()) {
+                    throw ValidationException::withMessages([
+                        'cierre' => 'No puedes cerrar el saldo mientras exista una recepción pendiente de revisión.',
+                    ]);
+                }
+
+                $detalles = OrdenCompraDetalle::where('orden_compra_id', $actual->id)
+                    ->where('estado_linea', '!=', 'cancelada')
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get();
+
+                $cantidadesCerradas = [];
+
+                foreach ($detalles as $detalle) {
+                    $pendiente = $detalle->cantidadPendiente();
+                    if ($pendiente > 0) {
+                        $cantidadesCerradas[$detalle->id] = $pendiente;
+                    }
+                }
+
+                if ($cantidadesCerradas === []) {
+                    throw ValidationException::withMessages([
+                        'cierre' => 'La orden no tiene saldo pendiente por cerrar.',
+                    ]);
+                }
+
+                $reposicion = null;
+
+                if ($volverAPedir) {
+                    $reposicion = OrdenCompra::create([
+                        'numero_orden' => $this->generarNumeroOrden(),
+                        'proveedor_id' => $actual->proveedor_id,
+                        'fecha_orden' => now(),
+                        'fecha_entrega_esperada' => null,
+                        'estado' => 'pendiente',
+                        'usuario_id' => auth()->id(),
+                        'orden_origen_id' => $actual->id,
+                        'observaciones' => 'Reposición generada desde '.$actual->numero_orden.'.',
+                    ]);
+                }
+
+                foreach ($detalles as $detalle) {
+                    $cantidad = $cantidadesCerradas[$detalle->id] ?? 0;
+                    if ($cantidad <= 0) {
+                        continue;
+                    }
+
+                    $monto = (int) round((float) $detalle->precio_unitario * $cantidad);
+
+                    CierreSaldoCompra::create([
+                        'orden_compra_id' => $actual->id,
+                        'orden_compra_detalle_id' => $detalle->id,
+                        'cantidad_cerrada' => $cantidad,
+                        'tipo' => $validated['tipo_cierre'],
+                        'numero_documento' => trim($validated['numero_documento']),
+                        'observacion' => isset($validated['observacion'])
+                            ? trim($validated['observacion'])
+                            : null,
+                        'monto' => $monto,
+                        'usuario_id' => auth()->id(),
+                        'orden_reposicion_id' => $reposicion?->id,
+                        'fecha_cierre' => now(),
+                    ]);
+
+                    $detalle->update([
+                        'cantidad_cerrada' => (int) $detalle->cantidad_cerrada + $cantidad,
+                        'estado_linea' => (int) $detalle->cantidad_recibida
+                            + (int) $detalle->cantidad_cerrada + $cantidad >= (int) $detalle->cantidad_solicitada
+                                ? 'recibida'
+                                : 'parcial',
+                    ]);
+
+                    if ($reposicion) {
+                        OrdenCompraDetalle::create([
+                            'orden_compra_id' => $reposicion->id,
+                            'producto_id' => $detalle->producto_id,
+                            'cantidad_solicitada' => $cantidad,
+                            'precio_unitario' => (int) round((float) $detalle->precio_unitario),
+                            'cantidad_recibida' => 0,
+                            'cantidad_cerrada' => 0,
+                            'estado_linea' => 'pendiente',
+                        ]);
+                    }
+                }
+
+                $actual->load('detalles');
+                $ordenCompleta = $actual->detalles->every(fn (OrdenCompraDetalle $detalle) =>
+                    in_array($detalle->estado_linea, ['recibida', 'cancelada'], true)
+                );
+                $actual->update(['estado' => $ordenCompleta ? 'recibida' : 'parcial']);
+
+                return $reposicion;
+            }, 3);
+        } catch (ValidationException $exception) {
+            throw $exception;
+        } catch (\Throwable $exception) {
+            report($exception);
+            return back()->withErrors(['cierre' => 'No se pudo cerrar el saldo. No se confirmó ninguna operación.']);
+        }
+
+        $mensaje = $ordenReposicion
+            ? 'Saldo cerrado y orden de reposición '.$ordenReposicion->numero_orden.' creada.'
+            : 'Saldo cerrado correctamente.';
+
+        return redirect()->route('compras.show', $orden)->with('success', $mensaje);
     }
 }

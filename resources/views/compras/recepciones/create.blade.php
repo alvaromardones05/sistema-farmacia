@@ -85,7 +85,7 @@
 
         @php
             $detallesPendientes = $orden->detalles->filter(function ($detalle) {
-                return (int) $detalle->cantidad_solicitada > (int) $detalle->cantidad_recibida;
+                return $detalle->cantidadPendiente() > 0;
             });
         @endphp
 
@@ -104,7 +104,7 @@
         @foreach ($detallesPendientes as $detalle)
 
             @php
-                $pendiente = max(0, (int) $detalle->cantidad_solicitada - (int) $detalle->cantidad_recibida);
+                $pendiente = $detalle->cantidadPendiente();
                 $esRefrigerado = $detalle->producto->condicion_almacenamiento === 'refrigerado';
                 $tipoUbicacion = $esRefrigerado ? 'frigorifica' : 'bodega';
                 $nombreUbicacion = $ubicacionesAlmacenamiento->get($tipoUbicacion) ?? ($esRefrigerado ? 'Cámara Frigorífica' : 'Bodega Central');

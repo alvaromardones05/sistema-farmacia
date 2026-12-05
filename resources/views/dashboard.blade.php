@@ -414,6 +414,18 @@ table.simple-table { width: 100%; border-collapse: collapse; }
         </div>
     </header>
 
+    @if ($esBodeguero)
+    <div class="kpi-grid">
+        <a class="kpi" href="{{ route('compras.recepciones.index') }}">
+            <div class="kpi-head">
+                <span class="kpi-label">Recepciones pendientes</span>
+                <div class="kpi-icon" style="background:var(--info-soft);color:var(--info);"><i class="bi bi-box-arrow-in-down"></i></div>
+            </div>
+            <div class="kpi-value"><span data-kpi="recepciones_pendientes">{{ $metricas['recepciones_pendientes'] }}</span><small>pendientes</small></div>
+            <span style="font-size: .75rem; color: var(--text-muted);">Registradas por ti y pendientes de revisión</span>
+        </a>
+    </div>
+    @else
     <div class="kpi-grid">
         @if ($puedeVerVentas)
         <a class="kpi" href="{{ $puedeAccederVentas ? route('ventas.index') : '#' }}">
@@ -467,7 +479,7 @@ table.simple-table { width: 100%; border-collapse: collapse; }
         @endif
 
         @role('Químico Farmacéutico')
-        <a class="kpi" href="{{ \Route::has('recetas.pendientes') ? route('recetas.pendientes') : '#' }}">
+        <a class="kpi" href="{{ route('recetas.index') }}">
             <div class="kpi-head">
                 <span class="kpi-label">Recetas pendientes</span>
                 <div class="kpi-icon" style="background:var(--violet-soft);color:var(--violet);"><i class="bi bi-file-medical"></i></div>
@@ -598,6 +610,7 @@ table.simple-table { width: 100%; border-collapse: collapse; }
             </div>
         </div>
     </div>
+    @endif
 </div>
 
 

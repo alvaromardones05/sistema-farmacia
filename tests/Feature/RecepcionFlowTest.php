@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Categoria;
+use App\Models\CierreSaldoCompra;
 use App\Models\Lote;
 use App\Models\OrdenCompra;
 use App\Models\Producto;
@@ -244,5 +245,145 @@ class RecepcionFlowTest extends TestCase
         ]))->assertSessionHasErrors();
 
         $this->assertSame(0, RecepcionMercaderia::count());
+    }
+
+    public function test_cierre_de_saldo_genera_reposicion_y_cierra_la_orden_original(): void
+    {
+        $this->actingAs($this->quimico)
+            ->post(route('compras.store'), [
+                'proveedor_id' => $this->orden->proveedor_id,
+                'detalles' => [[
+                    'producto_id' => $this->producto->id,
+                    'cantidad_solicitada' => 200,
+                    'precio_unitario' => 500,
+                ]],
+            ])
+            ->assertSessionHasNoErrors();
+
+        $ordenOriginal = OrdenCompra::latest('id')->firstOrFail();
+        $detalleOriginal = $ordenOriginal->detalles()->firstOrFail();
+
+        $this->actingAs($this->bodeguero)
+            ->post(route('compras.recepciones.store', $ordenOriginal), [
+                'numero_comprobante' => 'GD-200',
+                'detalles' => [
+                    $detalleOriginal->id => [
+                        'lotes' => [[
+                            'numero_lote' => 'LOTE-200',
+                            'cantidad_recibida' => 200,
+                            'cantidad_rechazada' => 30,
+                            'fecha_fabricacion' => today()->subMonth()->toDateString(),
+                            'fecha_vencimiento' => today()->addYear()->toDateString(),
+                            'observacion' => 'Unidades dañadas',
+                        ]],
+                    ],
+                ],
+            ])
+            ->assertSessionHasNoErrors();
+
+        $recepcion = $ordenOriginal->recepciones()->firstOrFail();
+        $this->actingAs($this->quimico)
+            ->post(route('compras.recepciones.aprobar', $recepcion))
+            ->assertSessionHasNoErrors();
+
+        $this->actingAs($this->quimico)
+            ->post(route('compras.cerrar-saldo', $ordenOriginal), [
+                'tipo_cierre' => 'nota_credito',
+                'numero_documento' => 'NC-200',
+                'observacion' => 'Saldo no recibible',
+                'volver_a_pedir' => 1,
+            ])
+            ->assertSessionHasNoErrors();
+
+        $detalleOriginal->refresh();
+        $ordenOriginal->refresh();
+        $this->assertSame(170, (int) $detalleOriginal->cantidad_recibida);
+        $this->assertSame(30, (int) $detalleOriginal->cantidad_cerrada);
+        $this->assertSame('recibida', $detalleOriginal->estado_linea);
+        $this->assertSame('recibida', $ordenOriginal->estado);
+
+        $cierre = CierreSaldoCompra::firstOrFail();
+        $this->assertSame(30, (int) $cierre->cantidad_cerrada);
+        $this->assertSame(15000, (int) $cierre->monto);
+        $this->assertSame('nota_credito', $cierre->tipo);
+
+        $ordenReposicion = OrdenCompra::where('orden_origen_id', $ordenOriginal->id)->firstOrFail();
+        $this->assertSame($ordenOriginal->proveedor_id, $ordenReposicion->proveedor_id);
+        $detalleReposicion = $ordenReposicion->detalles()->firstOrFail();
+        $this->assertSame(30, (int) $detalleReposicion->cantidad_solicitada);
+        $this->assertSame($detalleOriginal->precio_unitario, $detalleReposicion->precio_unitario);
+        $this->assertSame($ordenReposicion->id, (int) $cierre->orden_reposicion_id);
+
+        $this->actingAs($this->bodeguero)
+            ->post(route('compras.recepciones.store', $ordenReposicion), [
+                'numero_comprobante' => 'GD-REPOSICION',
+                'detalles' => [
+                    $detalleReposicion->id => [
+                        'lotes' => [[
+                            'numero_lote' => 'LOTE-REPOSICION',
+                            'cantidad_recibida' => 30,
+                            'cantidad_rechazada' => 0,
+                            'fecha_fabricacion' => today()->subMonth()->toDateString(),
+                            'fecha_vencimiento' => today()->addYear()->toDateString(),
+                            'observacion' => '',
+                        ]],
+                    ],
+                ],
+            ])
+            ->assertSessionHasNoErrors();
+
+        $recepcionReposicion = $ordenReposicion->recepciones()->firstOrFail();
+        $this->actingAs($this->quimico)
+            ->post(route('compras.recepciones.aprobar', $recepcionReposicion))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(30, (int) $detalleReposicion->fresh()->cantidad_recibida);
+        $this->assertSame('recibida', $ordenReposicion->fresh()->estado);
+        $this->assertFalse($ordenOriginal->puedeRecibirMercaderia());
+    }
+
+    public function test_cierre_bloqueado_por_recepcion_pendiente(): void
+    {
+        $this->registrar($this->bodeguero)->assertSessionHasNoErrors();
+
+        $this->actingAs($this->quimico)
+            ->post(route('compras.cerrar-saldo', $this->orden), [
+                'tipo_cierre' => 'perdida',
+                'numero_documento' => 'PER-001',
+            ])
+            ->assertSessionHasErrors('cierre');
+
+        $this->assertSame(0, CierreSaldoCompra::count());
+    }
+
+    public function test_doble_cierre_no_duplica_el_saldo(): void
+    {
+        $this->actingAs($this->quimico)
+            ->post(route('compras.cerrar-saldo', $this->orden), [
+                'tipo_cierre' => 'perdida',
+                'numero_documento' => 'PER-001',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->actingAs($this->quimico)
+            ->post(route('compras.cerrar-saldo', $this->orden), [
+                'tipo_cierre' => 'perdida',
+                'numero_documento' => 'PER-002',
+            ])
+            ->assertSessionHasErrors('cierre');
+
+        $this->assertSame(1, CierreSaldoCompra::count());
+    }
+
+    public function test_cierre_solo_puede_ser_usado_por_quimico(): void
+    {
+        $this->actingAs($this->tecnico)
+            ->post(route('compras.cerrar-saldo', $this->orden), [
+                'tipo_cierre' => 'nota_credito',
+                'numero_documento' => 'NC-001',
+            ])
+            ->assertForbidden();
+
+        $this->assertSame(0, CierreSaldoCompra::count());
     }
 }

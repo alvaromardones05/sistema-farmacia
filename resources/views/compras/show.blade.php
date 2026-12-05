@@ -18,6 +18,12 @@
         </div>
     @endif
 
+    @if($errors->has('cierre'))
+        <div class="alert alert-danger">
+            {{ $errors->first('cierre') }}
+        </div>
+    @endif
+
     {{-- Cabecera --}}
     <div class="d-flex flex-wrap justify-content-between align-items-start mb-4">
         <div>
@@ -27,6 +33,9 @@
 
             <h1 class="h3 mb-1">
                 Orden {{ $orden->numero_orden }}
+                @if($orden->ordenOrigen)
+                    <span class="badge bg-primary ms-2">Reposición de la orden {{ $orden->ordenOrigen->numero_orden }}</span>
+                @endif
             </h1>
 
             <p class="text-muted mb-2">
@@ -156,7 +165,7 @@
                     @foreach($orden->detalles as $detalle)
                         @php
                             $subtotal = $detalle->cantidad_solicitada * $detalle->precio_unitario;
-                            $pendiente = $detalle->cantidad_solicitada - $detalle->cantidad_recibida;
+                            $pendiente = $detalle->cantidadPendiente();
                             $total += $subtotal;
                         @endphp
 
@@ -234,6 +243,140 @@
                     </li>
                 @endforeach
             </ul>
+        </section>
+    @endif
+
+    @role('Químico Farmacéutico')
+        @php
+            $saldoPendienteOrden = $orden->detalles->sum(fn ($detalle) => $detalle->cantidadPendiente());
+            $puedeCerrarSaldo = $saldoPendienteOrden > 0
+                && !$orden->tieneRecepcionPendiente()
+                && !in_array($orden->estado, ['anulada', 'recibida'], true);
+        @endphp
+
+        @if($saldoPendienteOrden > 0)
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0">Saldo pendiente de cierre</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive mb-3">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Producto</th>
+                                    <th class="text-end">Saldo</th>
+                                    <th class="text-end">Valor pendiente</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($orden->detalles as $detalle)
+                                    @if($detalle->cantidadPendiente() > 0)
+                                        <tr>
+                                            <td>{{ $detalle->producto->nombre }}</td>
+                                            <td class="text-end">{{ $detalle->cantidadPendiente() }}</td>
+                                            <td class="text-end">${{ number_format($detalle->cantidadPendiente() * $detalle->precio_unitario, 0, ',', '.') }}</td>
+                                        </tr>
+                                    @endif
+                                @endforeach
+                            </tbody>
+                            <tfoot>
+                                <tr class="fw-semibold">
+                                    <td>Total</td>
+                                    <td class="text-end">{{ $saldoPendienteOrden }}</td>
+                                    <td class="text-end">${{ number_format($orden->detalles->sum(fn ($detalle) => $detalle->cantidadPendiente() * $detalle->precio_unitario), 0, ',', '.') }}</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+
+                    @if($orden->tieneRecepcionPendiente())
+                        <div class="alert alert-warning mb-0">
+                            Primero debes aprobar o rechazar la recepción pendiente.
+                        </div>
+                    @else
+                        <form id="form-cerrar-saldo" action="{{ route('compras.cerrar-saldo', $orden) }}" method="POST">
+                            @csrf
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <label for="tipo_cierre" class="form-label">Tipo de cierre *</label>
+                                    <select name="tipo_cierre" id="tipo_cierre" class="form-select" required>
+                                        <option value="">Selecciona</option>
+                                        <option value="nota_credito" @selected(old('tipo_cierre') === 'nota_credito')>Nota de crédito</option>
+                                        <option value="perdida" @selected(old('tipo_cierre') === 'perdida')>Pérdida asumida</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="numero_documento" class="form-label">N° de documento *</label>
+                                    <input type="text" name="numero_documento" id="numero_documento" class="form-control" value="{{ old('numero_documento') }}" maxlength="100" required>
+                                </div>
+                                <div class="col-md-12">
+                                    <label for="observacion_cierre" class="form-label">Observación</label>
+                                    <textarea name="observacion" id="observacion_cierre" class="form-control" rows="2" maxlength="2000">{{ old('observacion') }}</textarea>
+                                </div>
+                                <div class="col-md-12">
+                                    <div class="form-check">
+                                        <input type="checkbox" name="volver_a_pedir" value="1" id="volver_a_pedir" class="form-check-input" @checked(old('volver_a_pedir'))>
+                                        <label for="volver_a_pedir" class="form-check-label">Volver a pedir lo pendiente</label>
+                                    </div>
+                                </div>
+                            </div>
+                            <button type="submit" id="btn-cerrar-saldo" class="btn btn-danger mt-3" @disabled(!$puedeCerrarSaldo)>Cerrar saldo pendiente</button>
+                        </form>
+                        <script>
+                            document.getElementById('form-cerrar-saldo')?.addEventListener('submit', function (event) {
+                                if (!confirm('¿Confirmas el cierre de todo el saldo pendiente de esta orden?')) {
+                                    event.preventDefault();
+                                    return;
+                                }
+                                document.getElementById('btn-cerrar-saldo').disabled = true;
+                            });
+                        </script>
+                    @endif
+                </div>
+            </div>
+        @endif
+    @endrole
+
+    @if($orden->cierresSaldo->isNotEmpty())
+        <section class="card border-0 shadow-sm mt-4">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0">Cierres de saldo</h5>
+            </div>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Documento</th>
+                            <th>Tipo</th>
+                            <th class="text-end">Cantidad</th>
+                            <th class="text-end">Monto</th>
+                            <th>Registró</th>
+                            <th>Fecha</th>
+                            <th>Reposición</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($orden->cierresSaldo as $cierre)
+                            <tr>
+                                <td>{{ $cierre->numero_documento }}</td>
+                                <td>{{ $cierre->tipo === 'nota_credito' ? 'Nota de crédito' : 'Pérdida asumida' }}</td>
+                                <td class="text-end">{{ $cierre->cantidad_cerrada }}</td>
+                                <td class="text-end">${{ number_format($cierre->monto, 0, ',', '.') }}</td>
+                                <td>{{ $cierre->usuario->name }}</td>
+                                <td>{{ $cierre->fecha_cierre->format('d/m/Y H:i') }}</td>
+                                <td>
+                                    @if($cierre->ordenReposicion)
+                                        <a href="{{ route('compras.show', $cierre->ordenReposicion) }}">{{ $cierre->ordenReposicion->numero_orden }}</a>
+                                    @else
+                                        <span class="text-muted">Sin reposición</span>
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
         </section>
     @endif
 </div>
