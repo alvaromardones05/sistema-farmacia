@@ -15,8 +15,12 @@ class MedicoController extends Controller
 
     public function store(Request $request)
     {
+        if (Rut::isValidRut($request->input('rut'))) {
+            $request->merge(['rut' => Rut::formatRut($request->input('rut'))]);
+        }
+
         $datos = $request->validate([
-            'rut' => ['required', 'string', 'max:12', Rut::regla(), 'unique:medicos,rut'],
+            'rut' => ['required', 'string', 'max:12', Rut::regla(), Rut::uniqueRule('medicos'), 'unique:medicos,rut'],
             'nombres' => 'required|string|max:100',
             'apellidos' => 'required|string|max:100',
             'registro_profesional' => 'nullable|string|max:100',

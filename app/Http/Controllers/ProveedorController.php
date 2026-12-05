@@ -37,8 +37,12 @@ class ProveedorController extends Controller
 
     public function store(Request $request)
     {
+        if (Rut::isValidRut($request->input('rut'))) {
+            $request->merge(['rut' => Rut::formatRut($request->input('rut'))]);
+        }
+
         $validated = $request->validate([
-            'rut' => ['required', 'string', 'max:12', Rut::regla(), 'unique:proveedores,rut'],
+            'rut' => ['required', 'string', 'max:12', Rut::regla(), Rut::uniqueRule('proveedores'), 'unique:proveedores,rut'],
             'nombre_razon_social' => 'required|string|max:200',
             'contacto_nombre' => 'nullable|string|max:100',
             'telefono' => 'nullable|string|max:20',
@@ -64,8 +68,12 @@ class ProveedorController extends Controller
 
     public function update(Request $request, Proveedor $proveedor)
     {
+        if (Rut::isValidRut($request->input('rut'))) {
+            $request->merge(['rut' => Rut::formatRut($request->input('rut'))]);
+        }
+
         $validated = $request->validate([
-            'rut' => ['required', 'string', 'max:12', Rut::regla(), 'unique:proveedores,rut,' . $proveedor->id],
+            'rut' => ['required', 'string', 'max:12', Rut::regla(), Rut::uniqueRule('proveedores', $proveedor->id), 'unique:proveedores,rut,' . $proveedor->id],
             'nombre_razon_social' => 'required|string|max:200',
             'contacto_nombre' => 'nullable|string|max:100',
             'telefono' => 'nullable|string|max:20',

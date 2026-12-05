@@ -445,6 +445,10 @@ class VentaController extends Controller
 
     private function validarVenta(Request $request): array
     {
+        if (Rut::isValidRut($request->input('rut_empresa'))) {
+            $request->merge(['rut_empresa' => Rut::formatRut($request->input('rut_empresa'))]);
+        }
+
         return $request->validate(['paciente_id' => [ 'nullable', 'integer','exists:pacientes,id',],
 
             'metodo_pago' => ['required','in:efectivo,debito,credito,transferencia,cheque',],

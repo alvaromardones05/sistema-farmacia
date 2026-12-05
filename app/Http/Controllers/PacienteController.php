@@ -36,8 +36,12 @@ class PacienteController extends Controller
 
     public function store(Request $request)
     {
+        if (Rut::isValidRut($request->input('rut'))) {
+            $request->merge(['rut' => Rut::formatRut($request->input('rut'))]);
+        }
+
         $validated = $request->validate([
-            'rut' => ['required', 'string', 'max:12', Rut::regla(), 'unique:pacientes,rut'],
+            'rut' => ['required', 'string', 'max:12', Rut::regla(), Rut::uniqueRule('pacientes'), 'unique:pacientes,rut'],
             'nombres' => 'required|string|max:100',
             'apellidos' => 'required|string|max:100',
             'fecha_nacimiento' => 'nullable|date|before:today',

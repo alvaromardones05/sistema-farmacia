@@ -26,8 +26,12 @@ class UsuarioController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        if (Rut::isValidRut($request->input('rut'))) {
+            $request->merge(['rut' => Rut::formatRut($request->input('rut'))]);
+        }
+
         $validated = $request->validate([
-            'rut' => ['required', 'string', 'max:12', Rut::regla(), 'unique:users,rut'],
+            'rut' => ['required', 'string', 'max:12', Rut::regla(), Rut::uniqueRule('users'), 'unique:users,rut'],
             'name' => 'required|string|max:255',
             'apellidos' => 'required|string|max:100',
             'email' => 'required|email|unique:users',
@@ -66,8 +70,12 @@ class UsuarioController extends Controller
 
     public function update(Request $request, User $usuario): RedirectResponse
     {
+        if (Rut::isValidRut($request->input('rut'))) {
+            $request->merge(['rut' => Rut::formatRut($request->input('rut'))]);
+        }
+
         $validated = $request->validate([
-            'rut' => ['required', 'string', 'max:12', Rut::regla(), 'unique:users,rut,' . $usuario->id],
+            'rut' => ['required', 'string', 'max:12', Rut::regla(), Rut::uniqueRule('users', $usuario->id), 'unique:users,rut,' . $usuario->id],
             'name' => 'required|string|max:255',
             'apellidos' => 'required|string|max:100',
             'email' => 'required|email|unique:users,email,' . $usuario->id,

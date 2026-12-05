@@ -344,7 +344,7 @@ class VentaCajaFlowTest extends TestCase
             ]))
             ->assertSessionHasNoErrors();
 
-        $this->assertSame('6.000.000-k', Venta::firstOrFail()->rut_empresa);
+        $this->assertSame('6.000.000-K', Venta::firstOrFail()->rut_empresa);
         $this->assertSame(4, $this->stockActual());
     }
 

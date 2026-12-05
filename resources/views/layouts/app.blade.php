@@ -1619,13 +1619,22 @@
     </script>
 
     <script>
-        window.rutChilenoValido = function (rut) {
-            const valor = String(rut).trim();
-            const formatoValido = /^(?:\d{7,8}|\d{1,2}(?:\.\d{3}){2})-?[\dkK]$/;
-            if (!formatoValido.test(valor)) return false;
+        window.cleanRut = function (rut) {
+            if (typeof rut !== 'string') return '';
 
-            const digitos = valor.replace(/[.-]/g, '').toUpperCase();
-            const cuerpo = digitos.slice(0, -1);
+            rut = rut.trim();
+            if (!rut || /[^0-9.\-\sKk]/.test(rut)) return '';
+
+            const limpio = rut.replace(/[.\-\s]/g, '').toUpperCase();
+            if (!/^\d{7,8}[0-9K]$/.test(limpio)) return '';
+
+            const cuerpo = limpio.slice(0, -1);
+            if (Number(cuerpo) <= 0) return '';
+
+            return limpio;
+        };
+
+        window.dvCalculadoRut = function (cuerpo) {
             let suma = 0;
             let factor = 2;
 
@@ -1634,54 +1643,105 @@
                 factor = factor === 7 ? 2 : factor + 1;
             }
 
-            const resto = 11 - (suma % 11);
-            const digitoCalculado = resto === 11 ? '0' : resto === 10 ? 'K' : String(resto);
-            return digitos.slice(-1) === digitoCalculado;
+            const dvCalculado = 11 - (suma % 11);
+            if (dvCalculado === 11) return '0';
+            if (dvCalculado === 10) return 'K';
+            return String(dvCalculado);
         };
 
+        window.isValidRut = function (rut) {
+            const limpio = window.cleanRut(rut);
+            if (!limpio) return false;
+
+            const cuerpo = limpio.slice(0, -1);
+            const dvIngresado = limpio.slice(-1);
+            return dvIngresado === window.dvCalculadoRut(cuerpo);
+        };
+
+        window.formatRut = function (rut) {
+            if (!window.isValidRut(rut)) return '';
+
+            const limpio = window.cleanRut(rut);
+            const cuerpo = limpio.slice(0, -1);
+            const dv = limpio.slice(-1);
+            const cuerpoFormateado = cuerpo.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+            return `${cuerpoFormateado}-${dv}`;
+        };
+
+        window.rutChilenoValido = window.isValidRut;
+
         document.querySelectorAll('[data-rut]').forEach((input) => {
-            const teniaErrorServidor = input.classList.contains('is-invalid');
             let feedback = input.parentElement.querySelector('.invalid-feedback');
 
             if (!feedback) {
                 feedback = document.createElement('div');
-                feedback.className = 'invalid-feedback rut-feedback';
+                feedback.className = 'rut-feedback';
                 input.insertAdjacentElement('afterend', feedback);
             }
+            feedback.classList.add('rut-feedback');
 
-            const validarCampo = () => {
+            let temporizador = null;
+
+            const limpiarEstado = () => {
+                input.classList.remove('is-invalid', 'is-valid');
+                feedback.classList.remove('invalid-feedback', 'valid-feedback', 'd-block');
+                feedback.textContent = '';
+            };
+
+            const mostrarEstado = (valido, mensaje) => {
+                input.classList.toggle('is-invalid', !valido);
+                input.classList.toggle('is-valid', valido);
+                feedback.classList.remove('invalid-feedback', 'valid-feedback');
+                feedback.classList.add(valido ? 'valid-feedback' : 'invalid-feedback', 'd-block');
+                feedback.textContent = mensaje;
+            };
+
+            const validarCampo = (permitirIncompleto = false) => {
                 const valor = input.value.trim();
                 if (!valor) {
-                    if (input.dataset.rutClientInvalid === 'true') {
-                        delete input.dataset.rutClientInvalid;
-                        if (!teniaErrorServidor) input.classList.remove('is-invalid');
-                        if (feedback.classList.contains('rut-feedback')) feedback.textContent = '';
-                    }
+                    limpiarEstado();
                     return true;
                 }
 
-                if (!window.rutChilenoValido(valor)) {
-                    input.classList.add('is-invalid');
-                    input.dataset.rutClientInvalid = 'true';
-                    feedback.textContent = 'El RUT ingresado no es válido.';
+                const cantidadDigitos = valor.replace(/[.\-\s]/g, '').length;
+                if (cantidadDigitos < 8 && !permitirIncompleto) {
+                    limpiarEstado();
+                    return true;
+                }
+
+                if (!window.isValidRut(valor)) {
+                    const mensaje = cantidadDigitos < 8
+                        ? 'Completa el RUT con 7 u 8 dígitos y su dígito verificador.'
+                        : 'RUT no válido. Revisa el número y el dígito verificador.';
+                    mostrarEstado(false, mensaje);
                     return false;
                 }
 
-                if (input.dataset.rutClientInvalid === 'true') {
-                    delete input.dataset.rutClientInvalid;
-                    if (!teniaErrorServidor) input.classList.remove('is-invalid');
-                    if (feedback.classList.contains('rut-feedback')) feedback.textContent = '';
-                }
-
+                mostrarEstado(true, 'Formato y dígito verificador correctos.');
                 return true;
             };
 
-            input.addEventListener('blur', validarCampo);
             input.addEventListener('input', () => {
-                if (input.dataset.rutClientInvalid === 'true') validarCampo();
+                window.clearTimeout(temporizador);
+                const valor = input.value.trim();
+                const cantidadDigitos = valor.replace(/[.\-\s]/g, '').length;
+
+                if (!valor || cantidadDigitos < 8) {
+                    limpiarEstado();
+                    return;
+                }
+
+                temporizador = window.setTimeout(() => validarCampo(), 500);
             });
+
+            input.addEventListener('blur', () => {
+                window.clearTimeout(temporizador);
+                validarCampo(true);
+            });
+
             input.form?.addEventListener('submit', (event) => {
-                if (!validarCampo()) {
+                if (!validarCampo(true)) {
                     event.preventDefault();
                     input.focus();
                 }
@@ -1690,7 +1750,7 @@
     </script>
 
     @yield('scripts')
-@stack('scripts')
+    @stack('scripts')
 </body>
 
 </html>
