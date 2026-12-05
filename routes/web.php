@@ -91,7 +91,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::resource('productos', ProductoController::class);
 
         // LOTES
-        Route::resource('lotes', LoteController::class);
+        Route::resource('lotes', LoteController::class)
+            ->except(['index', 'store', 'destroy']);
 
     });
 
@@ -427,11 +428,6 @@ Route::middleware('permission:cerrar_caja')->group(function () {
                 ->name('compras.proveedores.estado');
         });
 
-        // Generar PDF de Orden de Compra
-            Route::get('/compras/{orden}/pdf', [OrdenCompraController::class, 'pdf'])
-                ->whereNumber('orden')
-                ->name('compras.pdf');
-
             // Generar Guía de Despacho (Simulada)
             Route::get('/compras/recepciones/{recepcion}/guia', [RecepcionMercaderiaController::class, 'guia'])
                 ->whereNumber('recepcion')
@@ -472,9 +468,6 @@ Route::middleware('permission:cerrar_caja')->group(function () {
             ->whereNumber('orden')
             ->name('compras.guia');
 
-        Route::get('/compras/{orden}/acta', [OrdenCompraController::class, 'acta'])
-            ->whereNumber('orden')
-            ->name('compras.acta');
     });
 
 
