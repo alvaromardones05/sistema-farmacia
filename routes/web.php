@@ -92,7 +92,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // LOTES
         Route::resource('lotes', LoteController::class)
-            ->except(['index', 'store', 'destroy']);
+            ->except(['index', 'store', 'destroy'])
+            ->names([
+                'create' => 'lotes.resource.create',
+                'edit' => 'lotes.resource.edit',
+                'update' => 'lotes.resource.update',
+            ]);
 
     });
 
