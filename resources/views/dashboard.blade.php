@@ -2,620 +2,930 @@
 @section('title', 'Dashboard')
 @push('styles')
 <style>
-/* =========================================================
-   TOKENS LOCALES (aliases al layout + violeta en dark)
-   ========================================================= */
 :root {
-    --bg:            var(--page-bg);
-    --border-strong: var(--border-2);
-    --violet:        #7c3aed;
-    --violet-soft:   #f3e8ff;
-    --radius-sm: 8px;
-    --radius:    12px;
-    --radius-lg: 16px;
-    --shadow-sm: 0 1px 2px rgba(15,23,42,.04), 0 1px 3px rgba(15,23,42,.03);
-    --shadow:    0 4px 12px rgba(15,23,42,.06), 0 2px 4px rgba(15,23,42,.04);
-}
+    --dash-radius: 14px;
+    --dash-gap: 1.25rem;
+    --dash-shadow: 0 2px 8px rgba(15, 23, 42, .04);
+    --violet: #7c3aed;
+    --violet-soft: #f3e8ff;
+}   
+
+
 [data-bs-theme="dark"] {
-    --violet:      #a371f7;
-    --violet-soft: rgba(163, 113, 247, 0.18);
+    --violet: #a371f7;
+    --violet-soft: rgba(163, 113, 247, .18);
 }
 
-* { -webkit-font-smoothing: antialiased; box-sizing: border-box; }
-.app { max-width: 1480px; margin: 0 auto; }
+.app {
+    width: 100%;
+    max-width: 1480px;
+    margin: 0 auto;
+}
 
-/* =========================================================
-   HEADER
-   ========================================================= */
 .page-header {
     display: flex;
+    align-items: center;
     justify-content: space-between;
-    align-items: flex-start;
-    flex-wrap: wrap;
     gap: 1rem;
     margin-bottom: 1.5rem;
 }
-.page-header .crumb {
-    font-size: .72rem;
-    font-weight: 700;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-    color: var(--primary);
-    margin-bottom: .35rem;
-}
+
 .page-header h1 {
+    margin: 0;
+    color: var(--text);
     font-size: 1.55rem;
     font-weight: 800;
-    margin: 0 0 .25rem;
-    letter-spacing: -.02em;
-    color: var(--text);
+    letter-spacing: -.025em;
 }
-.page-header .subtitle { color: var(--text-muted); margin: 0; font-size: .9rem; }
-.header-actions { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
 
-/* =========================================================
-   KPI GRID — limpio, blanco, con color en el texto
-   ========================================================= */
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+}
+
+/* KPI */
 
 .kpi-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
     gap: 1rem;
-    margin-bottom: 1.75rem;
+    margin-bottom: var(--dash-gap);
 }
 
 .kpi {
-    --kpi:      var(--primary);
+    --kpi: var(--primary);
     --kpi-soft: var(--primary-soft);
 
-    position: relative;
     display: flex;
+    min-width: 0;
     flex-direction: column;
-    gap: .35rem;
-    padding: 1rem 1.1rem 1.05rem;
-    border-radius: 12px;
-    border: 1px solid var(--border);
-    background: var(--surface);         /* ← blanco puro, sin mezclas */
-    text-decoration: none;
+    gap: .4rem;
+    padding: 1.1rem;
     color: inherit;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);  /* sombra mínima */
-    transition: border-color .15s ease, box-shadow .15s ease;
-    cursor: pointer;
+    text-decoration: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--dash-radius);
+    box-shadow: var(--dash-shadow);
+    transition: border-color .15s ease, transform .15s ease, box-shadow .15s ease;
 }
 
 .kpi:hover {
+    color: inherit;
     border-color: var(--border-2);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+    box-shadow: 0 5px 14px rgba(15, 23, 42, .07);
+    transform: translateY(-2px);
 }
 
 .kpi-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: .5rem;
 }
 
 .kpi-label {
-    font-size: .72rem;
-    font-weight: 700;
-    letter-spacing: .06em;
+    color: var(--kpi);
+    font-size: .7rem;
+    font-weight: 800;
+    letter-spacing: .055em;
     text-transform: uppercase;
-    color: var(--kpi);          /* ← label en el color del KPI */
 }
 
 .kpi-icon {
+    display: flex;
     width: 34px;
     height: 34px;
-    border-radius: 9px;
-    display: flex;
+    flex-shrink: 0;
     align-items: center;
     justify-content: center;
+    color: var(--kpi);
+    background: var(--kpi-soft);
+    border-radius: 9px;
     font-size: 1rem;
-    flex-shrink: 0;
-    background: var(--kpi-soft);  /* fondo pastel del icono */
-    color: var(--kpi);            /* icono en su color */
 }
 
 .kpi-value {
-    font-size: 1.75rem;
-    font-weight: 800;
-    line-height: 1.1;
-    letter-spacing: -.025em;
     display: flex;
     align-items: baseline;
     gap: .3rem;
-    color: var(--kpi);          /* ← número en el color del KPI */
-    font-variant-numeric: tabular-nums;
+    color: var(--kpi);
+    font-size: 1.75rem;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -.035em;
     white-space: nowrap;
+    font-variant-numeric: tabular-nums;
 }
 
 .kpi-value small {
+    color: var(--text-muted);
     font-size: .72rem;
     font-weight: 500;
-    color: var(--text-muted);
+    letter-spacing: 0;
 }
 
-.kpi-value span { transition: color .3s ease; }
-.kpi-value.updated span { color: var(--kpi) !important; }
+.kpi-value span {
+    transition: color .3s ease;
+}
 
-/* Colores por icono — sin fondo de color en toda la card */
-.kpi:has(.bi-cash-coin)            { --kpi: var(--success); --kpi-soft: var(--success-soft); }
-.kpi:has(.bi-graph-up-arrow)       { --kpi: var(--primary); --kpi-soft: var(--primary-soft); }
-.kpi:has(.bi-exclamation-triangle) { --kpi: var(--danger);  --kpi-soft: var(--danger-soft);  }
-.kpi:has(.bi-calendar-x)           { --kpi: var(--warning); --kpi-soft: var(--warning-soft); }
-.kpi:has(.bi-clipboard-check)      { --kpi: var(--info);    --kpi-soft: var(--info-soft);    }
-.kpi:has(.bi-file-medical)         { --kpi: var(--violet);  --kpi-soft: var(--violet-soft);  }
-.kpi:has(.bi-arrow-repeat)         { --kpi: var(--accent);  --kpi-soft: var(--accent-light); }
+.kpi-value.updated span {
+    color: var(--kpi) !important;
+}
 
-/* En dark, los bordes y valores se ven más saturados */
-[data-bs-theme="dark"] .kpi-value { text-shadow: 0 1px 0 rgba(0,0,0,.2); }
+.kpi > span:last-child {
+    color: var(--text-muted);
+    font-size: .75rem;
+}
 
-/* =========================================================
-   CARDS GENÉRICAS
-   ========================================================= */
+.kpi:has(.bi-cash-coin) {
+    --kpi: var(--success);
+    --kpi-soft: var(--success-soft);
+}
+
+.kpi:has(.bi-graph-up-arrow) {
+    --kpi: var(--primary);
+    --kpi-soft: var(--primary-soft);
+}
+
+.kpi:has(.bi-exclamation-triangle) {
+    --kpi: var(--danger);
+    --kpi-soft: var(--danger-soft);
+}
+
+.kpi:has(.bi-calendar-x) {
+    --kpi: var(--warning);
+    --kpi-soft: var(--warning-soft);
+}
+
+.kpi:has(.bi-clipboard-check) {
+    --kpi: var(--info);
+    --kpi-soft: var(--info-soft);
+}
+
+.kpi:has(.bi-file-medical) {
+    --kpi: var(--violet);
+    --kpi-soft: var(--violet-soft);
+}
+
+.kpi:has(.bi-arrow-repeat) {
+    --kpi: var(--accent);
+    --kpi-soft: var(--accent-light);
+}
+
+/* DISTRIBUCIÓN DEL DASHBOARD */
+
+.dashboard-grid {
+    display: grid;
+    gap: var(--dash-gap);
+    margin-bottom: var(--dash-gap);
+    align-items: start;
+}
+
+.dashboard-grid-main {
+    grid-template-columns: minmax(0, 1.8fr) minmax(320px, 1fr);
+}
+
+.dashboard-grid-charts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.dashboard-grid-bottom {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+/* TARJETAS */
+
 .card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-sm);
+    min-width: 0;
     overflow: hidden;
     position: relative;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--dash-radius);
+    box-shadow: var(--dash-shadow);
 }
+
 .card-header {
     display: flex;
-    justify-content: space-between;
+    min-height: 54px;
     align-items: center;
-    padding: 1rem 1.25rem;
-    border-bottom: 1px solid var(--border);
-    gap: .5rem;
-    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .85rem 1.1rem;
     background: var(--surface);
-    position: relative;
+    border-bottom: 1px solid var(--border);
 }
+
 .card-header h3 {
-    font-size: .95rem;
-    font-weight: 700;
-    margin: 0;
     display: flex;
     align-items: center;
-    gap: .55rem;
+    gap: .6rem;
+    margin: 0;
     color: var(--text);
-    letter-spacing: -.01em;
+    font-size: .9rem;
+    font-weight: 750;
 }
+
 .card-header h3 i {
-    width: 28px;
-    height: 28px;
-    border-radius: 8px;
     display: inline-flex;
+    width: 30px;
+    height: 30px;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
     background: var(--surface-2);
+    border-radius: 9px;
     font-size: .95rem;
 }
-.card-body { padding: 1.25rem; }
 
-/* Acento de color por tipo de card (según icono del header) */
-.card:has(.bi-graph-up)      .card-header { border-bottom-color: color-mix(in srgb, var(--primary) 30%, var(--border)); }
-.card:has(.bi-graph-up)      .card-header h3 i { background: var(--primary-soft); color: var(--primary); }
-
-.card:has(.bi-pie-chart)     .card-header { border-bottom-color: color-mix(in srgb, var(--info) 30%, var(--border)); }
-.card:has(.bi-pie-chart)     .card-header h3 i { background: var(--info-soft); color: var(--info); }
-
-.card:has(.bi-bar-chart)     .card-header { border-bottom-color: color-mix(in srgb, var(--success) 30%, var(--border)); }
-.card:has(.bi-bar-chart)     .card-header h3 i { background: var(--success-soft); color: var(--success); }
-
-.card:has(.bi-clock-history) .card-header { border-bottom-color: color-mix(in srgb, var(--info) 30%, var(--border)); }
-.card:has(.bi-clock-history) .card-header h3 i { background: var(--info-soft); color: var(--info); }
-
-.card:has(.bi-calendar-x)    .card-header { border-bottom-color: color-mix(in srgb, var(--warning) 30%, var(--border)); }
-.card:has(.bi-calendar-x)    .card-header h3 i { background: var(--warning-soft); color: var(--warning); }
-
-.card:has(.bi-bell)          .card-header { border-bottom-color: color-mix(in srgb, var(--danger) 30%, var(--border)); }
-.card:has(.bi-bell)          .card-header h3 i { background: var(--danger-soft); color: var(--danger); }
-
-/* =========================================================
-   LAYOUT DE SECCIONES
-   ========================================================= */
-.main-grid {
-    display: grid;
-    grid-template-columns: 2fr 1fr;
-    gap: 1.25rem;
-    margin-bottom: 1.25rem;
+.card-body {
+    padding: 1rem 1.1rem;
 }
-@media (max-width: 1100px) { .main-grid { grid-template-columns: 1fr; } }
 
-.charts-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 1.25rem;
-    margin-top: 1.25rem;
+.card:has(.bi-graph-up) .card-header h3 i {
+    color: var(--primary);
+    background: var(--primary-soft);
 }
-@media (max-width: 760px) { .charts-row { grid-template-columns: 1fr; } }
 
-.chart-container { position: relative; height: 240px; padding: .5rem 0 0; }
-.chart-container.tall  { height: 300px; }
-.chart-container.short { height: 220px; }
+.card:has(.bi-pie-chart) .card-header h3 i {
+    color: var(--info);
+    background: var(--info-soft);
+}
+
+.card:has(.bi-bar-chart) .card-header h3 i {
+    color: var(--success);
+    background: var(--success-soft);
+}
+
+.card:has(.bi-clock-history) .card-header h3 i {
+    color: var(--info);
+    background: var(--info-soft);
+}
+
+.card:has(.bi-calendar-x) .card-header h3 i {
+    color: var(--warning);
+    background: var(--warning-soft);
+}
+
+.card:has(.bi-bell) .card-header h3 i {
+    color: var(--danger);
+    background: var(--danger-soft);
+}
+
+/* GRÁFICOS */
+
+.chart-container {
+    position: relative;
+    height: 260px;
+    width: 100%;
+}
+
+.chart-container.tall {
+    height: 310px;
+}
+
+.chart-container.short {
+    height: 250px;
+}
+
+.chart-container.top-products {
+    height: 285px;
+}
+
 .chart-container canvas {
     display: block !important;
     width: 100% !important;
     height: 100% !important;
 }
 
-.bottom-grid {
-    display: grid;
-    grid-template-columns: 2fr 1fr;
-    gap: 1.25rem;
-}
-@media (max-width: 1100px) { .bottom-grid { grid-template-columns: 1fr; } }
+/* ACTIVIDAD RECIENTE */
 
-/* =========================================================
-   TIMELINE (Actividad reciente)
-   ========================================================= */
 .timeline {
-    padding: 1.15rem;
     display: flex;
     flex-direction: column;
-    gap: 1rem;
-    max-height: 340px;
+    gap: 1.15rem;
+    max-height: 310px;
     overflow-y: auto;
+    padding: 1.2rem;
 }
-.tl-item { display: flex; gap: .75rem; position: relative; }
+
+.tl-item {
+    position: relative;
+    display: flex;
+    gap: .8rem;
+    min-width: 0;
+}
+
 .tl-item:not(:last-child)::before {
-    content: '';
     position: absolute;
-    left: 14px;
-    top: 32px;
-    bottom: -18px;
+    top: 34px;
+    bottom: -20px;
+    left: 15px;
     width: 2px;
     background: var(--border);
+    content: '';
 }
+
 .tl-dot {
-    width: 30px;
-    height: 30px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: .8rem;
-    flex-shrink: 0;
-    background: var(--surface);
-    border: 2px solid var(--border);
     position: relative;
     z-index: 1;
+    display: flex;
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    font-size: .8rem;
 }
-.tl-dot.exit     { border-color: var(--warning); color: var(--warning); background: var(--warning-soft); }
-.tl-dot.transfer { border-color: var(--info);    color: var(--info);    background: var(--info-soft);    }
-.tl-dot.entry    { border-color: var(--success); color: var(--success); background: var(--success-soft); }
-.tl-body { flex: 1; min-width: 0; padding-top: .1rem; }
-.tl-text { font-size: .82rem; line-height: 1.4; margin: 0 0 .2rem; color: var(--text); }
-.tl-meta { font-size: .72rem; color: var(--text-muted); }
 
-/* =========================================================
-   TABLA SIMPLE (vencimientos)
-   ========================================================= */
-table.simple-table { width: 100%; border-collapse: collapse; }
+.tl-dot.exit {
+    color: var(--warning);
+    background: var(--warning-soft);
+    border-color: var(--warning);
+}
+
+.tl-dot.transfer {
+    color: var(--info);
+    background: var(--info-soft);
+    border-color: var(--info);
+}
+
+.tl-dot.entry {
+    color: var(--success);
+    background: var(--success-soft);
+    border-color: var(--success);
+}
+
+.tl-body {
+    min-width: 0;
+    flex: 1;
+    padding-top: .1rem;
+}
+
+.tl-text {
+    margin: 0 0 .25rem;
+    color: var(--text);
+    font-size: .82rem;
+    line-height: 1.45;
+}
+
+.tl-meta {
+    color: var(--text-muted);
+    font-size: .72rem;
+}
+
+/* TABLA DE VENCIMIENTOS */
+
+.table-responsive {
+    width: 100%;
+    overflow-x: auto;
+}
+
+table.simple-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
 .simple-table thead th {
-    padding: .7rem 1.1rem;
-    text-align: left;
-    font-size: .7rem;
-    font-weight: 700;
-    letter-spacing: .06em;
-    text-transform: uppercase;
+    padding: .8rem 1rem;
     color: var(--text-muted);
     background: var(--surface-2);
     border-bottom: 1px solid var(--border);
+    font-size: .68rem;
+    font-weight: 800;
+    letter-spacing: .055em;
+    text-align: left;
+    text-transform: uppercase;
     white-space: nowrap;
 }
+
 .simple-table tbody td {
-    padding: .8rem 1.1rem;
-    border-bottom: 1px solid var(--border);
-    font-size: .82rem;
+    padding: .85rem 1rem;
     color: var(--text);
+    border-bottom: 1px solid var(--border);
+    font-size: .8rem;
 }
-.simple-table tbody tr { transition: background .12s ease; }
-.simple-table tbody tr:hover { background: var(--primary-soft); }
-.simple-table tbody tr:last-child td { border-bottom: none; }
+
+.simple-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.simple-table tbody tr:hover {
+    background: var(--surface-2);
+}
 
 .venc-badge {
     display: inline-flex;
     align-items: center;
-    gap: .25rem;
-    padding: .25rem .6rem;
+    gap: .3rem;
+    padding: .3rem .55rem;
     border-radius: 6px;
-    font-size: .72rem;
-    font-weight: 700;
+    font-size: .7rem;
+    font-weight: 750;
+    white-space: nowrap;
 }
-.venc-badge.urgent { background: var(--danger-soft);  color: var(--danger);  }
-.venc-badge.warn   { background: var(--warning-soft); color: var(--warning); }
-.venc-badge.ok     { background: var(--success-soft); color: var(--success); }
 
-/* =========================================================
-   ALERTAS DEL SISTEMA
-   ========================================================= */
+.venc-badge.urgent {
+    color: var(--danger);
+    background: var(--danger-soft);
+}
+
+.venc-badge.warn {
+    color: var(--warning);
+    background: var(--warning-soft);
+}
+
+.venc-badge.ok {
+    color: var(--success);
+    background: var(--success-soft);
+}
+
+/* ALERTAS */
+
 .alerts-list {
-    padding: 1rem 1.15rem;
     display: flex;
     flex-direction: column;
-    gap: .7rem;
+    gap: .75rem;
+    padding: 1rem;
 }
+
 .alert-item {
     display: flex;
     align-items: flex-start;
-    gap: .65rem;
-    padding: .75rem .85rem;
-    border-radius: 10px;
-    font-size: .8rem;
-    line-height: 1.4;
+    gap: .7rem;
+    padding: .85rem;
     border: 1px solid transparent;
     border-left-width: 3px;
-    font-weight: 500;
+    border-radius: 9px;
+    font-size: .78rem;
+    line-height: 1.45;
 }
-.alert-item strong { font-weight: 700; display: block; margin-bottom: .1rem; }
-.alert-item.danger  { background: var(--danger-soft);  color: var(--danger);  border-left-color: var(--danger);  }
-.alert-item.warning { background: var(--warning-soft); color: var(--warning); border-left-color: var(--warning); }
-[data-bs-theme="dark"] .alert-item { color: var(--text); }
-[data-bs-theme="dark"] .alert-item strong { color: var(--text); }
+
+.alert-item strong {
+    display: block;
+    margin-bottom: .15rem;
+    font-weight: 750;
+}
+
+.alert-item.danger {
+    color: var(--danger);
+    background: var(--danger-soft);
+    border-left-color: var(--danger);
+}
+
+.alert-item.warning {
+    color: var(--warning);
+    background: var(--warning-soft);
+    border-left-color: var(--warning);
+}
+
+[data-bs-theme="dark"] .alert-item {
+    color: var(--text);
+}
 
 .btn-link-sm {
-    background: transparent;
-    border: none;
+    padding: 0;
     color: var(--primary);
+    background: transparent;
+    border: 0;
     font-size: .78rem;
     font-weight: 700;
-    cursor: pointer;
-    padding: 0;
     text-decoration: none;
-    transition: color .15s ease;
 }
-.btn-link-sm:hover { color: var(--accent); }
 
-/* =========================================================
-   TRANSICIÓN SUAVE CUANDO EL AJAX ACTUALIZA KPIs
-   ========================================================= */
-.kpi-value span { transition: color .3s ease; }
+.btn-link-sm:hover {
+    color: var(--accent);
+}
 
-/* =========================================================
-   DARK MODE · refuerzos visuales
-   ========================================================= */
+/* MODO OSCURO */
+
 [data-bs-theme="dark"] .kpi {
-    background: color-mix(in srgb, var(--kpi-soft) 35%, var(--surface));
+    background: color-mix(in srgb, var(--kpi-soft) 25%, var(--surface));
 }
-[data-bs-theme="dark"] .kpi::after {
-    background: radial-gradient(circle, color-mix(in srgb, var(--kpi) 30%, transparent) 0%, transparent 70%);
-    opacity: .7;
-}
+
 [data-bs-theme="dark"] .tl-dot {
     background: var(--surface-2);
 }
-[data-bs-theme="dark"] .tl-dot.exit     { background: var(--warning-soft); }
-[data-bs-theme="dark"] .tl-dot.transfer { background: var(--info-soft);    }
-[data-bs-theme="dark"] .tl-dot.entry    { background: var(--success-soft); }
+
+/* RESPONSIVE */
+
+@media (max-width: 1100px) {
+    .dashboard-grid-main,
+    .dashboard-grid-bottom {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 760px) {
+    .dashboard-grid-charts {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .chart-container.tall {
+        height: 260px;
+    }
+}
+
+@media (max-width: 480px) {
+    .kpi-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .page-header h1 {
+        font-size: 1.3rem;
+    }
+
+    .card-header {
+        padding: .8rem .9rem;
+    }
+
+    .card-body {
+        padding: .85rem;
+    }
+}
 </style>
-@endpush
-
-
-
-@push('scripts')
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 @endpush
 
 
 @section('content')
 <div class="app">
+
+    {{-- ENCABEZADO --}}
     <header class="page-header">
         <div>
             <h1>Resumen general</h1>
         </div>
+
         <div class="header-actions">
             @role('Administrador')
-                <a href="{{ route('usuarios.index') }}" class="btn btn-outline-secondary btn-sm" style="border-radius: 8px;">
-                    <i class="bi bi-people me-1"></i> Gestionar usuarios
+                <a href="{{ route('usuarios.index') }}"
+                   class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-people me-1"></i>
+                    Gestionar usuarios
                 </a>
             @endrole
         </div>
     </header>
 
     @if ($esBodeguero)
-    <div class="kpi-grid">
-        <a class="kpi" href="{{ route('compras.recepciones.index') }}">
-            <div class="kpi-head">
-                <span class="kpi-label">Recepciones pendientes</span>
-                <div class="kpi-icon" style="background:var(--info-soft);color:var(--info);"><i class="bi bi-box-arrow-in-down"></i></div>
-            </div>
-            <div class="kpi-value"><span data-kpi="recepciones_pendientes">{{ $metricas['recepciones_pendientes'] }}</span><small>pendientes</small></div>
-            <span style="font-size: .75rem; color: var(--text-muted);">Registradas por ti y pendientes de revisión</span>
-        </a>
-    </div>
-    @else
-    <div class="kpi-grid">
-        @if ($puedeVerVentas)
-        <a class="kpi" href="{{ $puedeAccederVentas ? route('ventas.index') : '#' }}">
-            <div class="kpi-head">
-                <span class="kpi-label">Ventas hoy</span>
-                <div class="kpi-icon" style="background:var(--success-soft);color:var(--success);"><i class="bi bi-cash-coin"></i></div>
-            </div>
-            <div class="kpi-value">$<span data-kpi="total_ventas" data-money>{{ number_format($metricas['total_ventas'], 0, ',', '.') }}</span></div>
-            <span style="font-size: .75rem; color: var(--text-muted);"><span data-kpi="cantidad_ventas">{{ $metricas['cantidad_ventas'] }}</span> ventas completadas</span>
-        </a>
 
-        <a class="kpi" href="{{ $puedeAccederVentas ? route('ventas.index') : '#' }}">
-            <div class="kpi-head">
-                <span class="kpi-label">Ventas del mes</span>
-                <div class="kpi-icon" style="background:var(--primary-soft);color:var(--primary);"><i class="bi bi-graph-up-arrow"></i></div>
-            </div>
-            <div class="kpi-value">$<span data-kpi="ventas_mes" data-money>{{ number_format($metricas['ventas_mes'] ?? 0, 0, ',', '.') }}</span></div>
-            <span style="font-size: .75rem; color: var(--text-muted);">Mes en curso</span>
-        </a>
-        @endif
-
-        @if ($puedeVerInventario)
-        <a class="kpi" href="{{ route('inventario.index') }}">
-            <div class="kpi-head">
-                <span class="kpi-label">Stock crítico</span>
-                <div class="kpi-icon" style="background:var(--danger-soft);color:var(--danger);"><i class="bi bi-exclamation-triangle"></i></div>
-            </div>
-            <div class="kpi-value" style="color:var(--danger);"><span data-kpi="stock_critico">{{ $metricas['stock_critico'] }}</span><small>productos</small></div>
-            <span style="font-size: .75rem; color: var(--text-muted);">Requieren reposición</span>
-        </a>
-
-        <a class="kpi" href="{{ route('inventario.proximos-vencer', ['dias' => 30]) }}">
-            <div class="kpi-head">
-                <span class="kpi-label">Próximos a vencer</span>
-                <div class="kpi-icon" style="background:var(--warning-soft);color:var(--warning);"><i class="bi bi-calendar-x"></i></div>
-            </div>
-            <div class="kpi-value" style="color:var(--warning);"><span data-kpi="lotes_por_vencer">{{ $metricas['lotes_por_vencer'] }}</span><small>lotes</small></div>
-            <span style="font-size: .75rem; color: var(--text-muted);">En los próximos 30 días</span>
-        </a>
-        @endif
-
-        @if ($puedeRevisarDescuadres)
-        <a class="kpi" href="{{ route('descuadres-controlados.index') }}">
-            <div class="kpi-head">
-                <span class="kpi-label">Descuadres</span>
-                <div class="kpi-icon" style="background:var(--info-soft);color:var(--info);"><i class="bi bi-clipboard-check"></i></div>
-            </div>
-            <div class="kpi-value"><span data-kpi="descuadres_pendientes">{{ $metricas['descuadres_pendientes'] }}</span><small>pendientes</small></div>
-            <span style="font-size: .75rem; color: var(--text-muted);">Requieren revisión</span>
-        </a>
-        @endif
-
-        @role('Químico Farmacéutico')
-        <a class="kpi" href="{{ route('recetas.index') }}">
-            <div class="kpi-head">
-                <span class="kpi-label">Recetas pendientes</span>
-                <div class="kpi-icon" style="background:var(--violet-soft);color:var(--violet);"><i class="bi bi-file-medical"></i></div>
-            </div>
-            <div class="kpi-value"><span data-kpi="recetas_pendientes">{{ $metricas['recetas_pendientes'] ?? 0 }}</span><small>controlados</small></div>
-            <span style="font-size: .75rem; color: var(--text-muted);">Requieren aprobación</span>
-        </a>
-        @endrole
-
-        @if ($puedeVerCanjes)
-        <a class="kpi" href="{{ route('inventario.canjes.index', ['estado' => $esQuimico ? 'pendiente' : 'activos']) }}">
-            <div class="kpi-head">
-                <span class="kpi-label">{{ $esQuimico ? 'Canjes por autorizar' : 'Canjes en curso' }}</span>
-                <div class="kpi-icon" style="background:var(--primary-soft);color:var(--primary);"><i class="bi bi-arrow-repeat"></i></div>
-            </div>
-            <div class="kpi-value"><span data-kpi="canjes">{{ $metricas['canjes'] }}</span><small>{{ $esQuimico ? 'solicitudes' : 'canjes' }}</small></div>
-            <span style="font-size: .75rem; color: var(--text-muted);">{{ $esQuimico ? 'Esperan tu autorización' : 'Con pasos por completar' }}</span>
-        </a>
-        @endif
-    </div>
-
-    <div class="main-grid">
-        <div>
-            <div class="card">
-                <div class="card-header"><h3><i class="bi bi-graph-up text-primary"></i> Ventas últimos 14 días</h3></div>
-                <div class="card-body"><div class="chart-container tall"><canvas id="salesChart"></canvas></div></div>
-            </div>
-            <div class="charts-row">
-                <div class="card">
-                    <div class="card-header"><h3><i class="bi bi-pie-chart text-info"></i> Distribución de stock</h3></div>
-                    <div class="card-body"><div class="chart-container short"><canvas id="stockChart"></canvas></div></div>
+        {{-- RESUMEN BODEGUERO --}}
+        <div class="kpi-grid">
+            <a class="kpi" href="{{ route('compras.recepciones.index') }}">
+                <div class="kpi-head">
+                    <span class="kpi-label">Recepciones pendientes</span>
+                    <div class="kpi-icon">
+                        <i class="bi bi-box-arrow-in-down"></i>
+                    </div>
                 </div>
-                <div class="card">
-                    <div class="card-header"><h3><i class="bi bi-bar-chart text-success"></i> Top productos del mes</h3></div>
-                    <div class="card-body"><div class="chart-container short"><canvas id="topProductsChart"></canvas></div></div>
+
+                <div class="kpi-value">
+                    <span data-kpi="recepciones_pendientes">
+                        {{ $metricas['recepciones_pendientes'] }}
+                    </span>
+                    <small>pendientes</small>
                 </div>
-            </div>
+
+                <span>Registradas por ti y pendientes de revisión</span>
+            </a>
         </div>
 
-        <aside>
-            <div class="card">
-                <div class="card-header">
-                    <h3><i class="bi bi-clock-history text-info"></i> Actividad reciente</h3>
-                </div>
-                <div class="timeline">
-                    <div class="tl-item">
-                        <div class="tl-dot exit"><i class="bi bi-cart-check"></i></div>
-                        <div class="tl-body">
-                            <p class="tl-text"><strong>Venta #00124</strong> · 5 productos · $12.400</p>
-                            <div class="tl-meta">por M. González <span class="sep">·</span> hace 5 min</div>
-                        </div>
-                    </div>
-                    <div class="tl-item">
-                        <div class="tl-dot transfer"><i class="bi bi-arrow-left-right"></i></div>
-                        <div class="tl-body">
-                            <p class="tl-text"><strong>Traslado</strong> · 100 uds de Bodega → Vitrina</p>
-                            <div class="tl-meta">por J. Pérez <span class="sep">·</span> hace 12 min</div>
-                        </div>
-                    </div>
-                    <div class="tl-item">
-                        <div class="tl-dot entry"><i class="bi bi-box-arrow-in-down"></i></div>
-                        <div class="tl-body">
-                            <p class="tl-text"><strong>Recepción aprobada</strong> · 200 uds ingresadas a stock</p>
-                            <div class="tl-meta">por J. Pérez <span class="sep">·</span> hace 40 min</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </aside>
-    </div>
+    @else
 
-    <div class="bottom-grid">
-        <div class="row">
-            <div class="col-12">
+        {{-- 1. INDICADORES PRINCIPALES --}}
+        <section class="kpi-grid">
+
+            @if ($puedeVerVentas)
+                <a class="kpi"
+                   href="{{ $puedeAccederVentas ? route('ventas.index') : '#' }}">
+                    <div class="kpi-head">
+                        <span class="kpi-label">Ventas hoy</span>
+                        <div class="kpi-icon">
+                            <i class="bi bi-cash-coin"></i>
+                        </div>
+                    </div>
+
+                    <div class="kpi-value">
+                        $<span data-kpi="total_ventas" data-money>
+                            {{ number_format($metricas['total_ventas'], 0, ',', '.') }}
+                        </span>
+                    </div>
+
+                    <span>
+                        <span data-kpi="cantidad_ventas">
+                            {{ $metricas['cantidad_ventas'] }}
+                        </span>
+                        ventas completadas
+                    </span>
+                </a>
+
+            @endif
+
+            @if ($puedeVerInventario)
+                <a class="kpi" href="{{ route('inventario.alertas') }}">
+                    <div class="kpi-head">
+                        <span class="kpi-label">Stock crítico</span>
+                        <div class="kpi-icon">
+                            <i class="bi bi-exclamation-triangle"></i>
+                        </div>
+                    </div>
+
+                    <div class="kpi-value">
+                        <span data-kpi="stock_critico">
+                            {{ $metricas['stock_critico'] }}
+                        </span>
+                        <small>productos</small>
+                    </div>
+
+                    <span>Requieren reposición</span>
+                </a>
+
+                <a class="kpi"
+                   href="{{ route('inventario.proximos-vencer', ['dias' => 30]) }}">
+                    <div class="kpi-head">
+                        <span class="kpi-label">Próximos a vencer</span>
+                        <div class="kpi-icon">
+                            <i class="bi bi-calendar-x"></i>
+                        </div>
+                    </div>
+
+                    <div class="kpi-value">
+                        <span data-kpi="lotes_por_vencer">
+                            {{ $metricas['lotes_por_vencer'] }}
+                        </span>
+                        <small>lotes</small>
+                    </div>
+
+                    <span>En los próximos 30 días</span>
+                </a>
+            @endif
+
+            @if ($puedeRevisarDescuadres)
+                <a class="kpi" href="{{ route('descuadres-controlados.index') }}">
+                    <div class="kpi-head">
+                        <span class="kpi-label">Descuadres</span>
+                        <div class="kpi-icon">
+                            <i class="bi bi-clipboard-check"></i>
+                        </div>
+                    </div>
+
+                    <div class="kpi-value">
+                        <span data-kpi="descuadres_pendientes">
+                            {{ $metricas['descuadres_pendientes'] }}
+                        </span>
+                        <small>pendientes</small>
+                    </div>
+
+                    <span>Requieren revisión</span>
+                </a>
+            @endif
+
+            @role('Químico Farmacéutico')
+                <a class="kpi" href="{{ route('recetas.index') }}">
+                    <div class="kpi-head">
+                        <span class="kpi-label">Recetas pendientes</span>
+                        <div class="kpi-icon">
+                            <i class="bi bi-file-medical"></i>
+                        </div>
+                    </div>
+
+                    <div class="kpi-value">
+                        <span data-kpi="recetas_pendientes">
+                            {{ $metricas['recetas_pendientes'] ?? 0 }}
+                        </span>
+                        <small>controlados</small>
+                    </div>
+
+                    <span>Requieren aprobación</span>
+                </a>
+            @endrole
+
+            @if ($puedeVerCanjes)
+                <a class="kpi"
+                   href="{{ route('inventario.canjes.index', ['estado' => $esQuimico ? 'pendiente' : 'activos']) }}">
+                    <div class="kpi-head">
+                        <span class="kpi-label">
+                            {{ $esQuimico ? 'Canjes por autorizar' : 'Canjes en curso' }}
+                        </span>
+                        <div class="kpi-icon">
+                            <i class="bi bi-arrow-repeat"></i>
+                        </div>
+                    </div>
+
+                    <div class="kpi-value">
+                        <span data-kpi="canjes">{{ $metricas['canjes'] }}</span>
+                        <small>{{ $esQuimico ? 'solicitudes' : 'canjes' }}</small>
+                    </div>
+
+                    <span>
+                        {{ $esQuimico ? 'Esperan tu autorización' : 'Con pasos por completar' }}
+                    </span>
+                </a>
+            @endif
+
+        </section>
+
+        {{-- 2. VENTAS Y ACTIVIDAD RECIENTE --}}
+        <section class="dashboard-grid dashboard-grid-main">
+
+            @if ($puedeVerVentas)
                 <div class="card">
                     <div class="card-header">
-                        <h3><i class="bi bi-calendar-x text-warning"></i> Próximos vencimientos</h3>
-                        <a href="{{ route('inventario.proximos-vencer') }}" class="btn-link-sm">Ver todos</a>
+                        <h3>
+                            <i class="bi bi-graph-up"></i>
+                            Ventas últimos 14 días
+                        </h3>
                     </div>
-                    <table class="simple-table">
-                        <thead>
-                            <tr>
-                                <th>Lote / Serie</th>
-                                <th>Producto</th>
-                                <th class="text-end">Stock Comercial</th>
-                                <th>Vence</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse ($lotesPorVencer as $lote)
-                                @php
-                                    $fechaVenc = \Carbon\Carbon::parse($lote->fecha_vencimiento)->startOfDay();
-                                    $dias = now()->startOfDay()->diffInDays($fechaVenc, false);
-                                    $badgeClass = $dias <= 7 ? 'urgent' : ($dias <= 30 ? 'warn' : 'ok');
-                                    $badgeIcon = $dias <= 7 ? 'bi-exclamation-circle' : ($dias <= 30 ? 'bi-clock' : 'bi-check-circle');
-                                @endphp
-                                <tr>
-                                    <td><strong style="font-family:monospace;">{{ $lote->numero_lote }}</strong></td>
-                                    <td>{{ $lote->producto?->nombre ?? 'Desconocido' }}</td>
-                                    <td class="text-end">{{ (int) $lote->stock_comercial }} uds</td>
-                                    <td>
-                                        <span class="venc-badge {{ $badgeClass }}">
-                                            <i class="bi {{ $badgeIcon }}"></i>
-                                            {{ $dias < 0 ? 'Vencido' : ($dias === 0 ? 'Vence hoy' : $dias . ' días') }}
-                                        </span>
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr><td colspan="4" class="text-center text-muted py-4">No hay lotes próximos a vencer.</td></tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
 
-        <div class="card">
-            <div class="card-header"><h3><i class="bi bi-bell text-info"></i> Alertas del sistema</h3></div>
-            <div class="alerts-list">
-                <div class="alert-item danger">
-                    <i class="bi bi-exclamation-triangle-fill"></i>
-                    <div><strong>Stock crítico detectado.</strong> Revisa el inventario para reabastecer.</div>
+                    <div class="card-body">
+                        <div class="chart-container tall">
+                            <canvas id="salesChart"></canvas>
+                        </div>
+                    </div>
                 </div>
-                <div class="alert-item warning">
-                    <i class="bi bi-clock-fill"></i>
-                    <div><strong>Lotes próximos a vencer.</strong> Prioriza su salida en vitrina o gestiona canje.</div>
+            @endif
+
+            <aside class="card">
+                <div class="card-header">
+                    <h3>
+                        <i class="bi bi-clock-history"></i>
+                        Actividad reciente
+                    </h3>
                 </div>
-            </div>
-        </div>
-    </div>
+
+                <div class="timeline">
+                    @forelse ($actividadesRecientes as $actividad)
+                        @php
+                            $tipoActividad = $actividad['tipo'];
+                            $claseDot = match ($tipoActividad) {
+                                'venta', 'salida', 'movimiento' => 'exit',
+                                'entrada' => 'entry',
+                                default => 'transfer',
+                            };
+                            $icono = match ($tipoActividad) {
+                                'venta' => 'bi-cart-check',
+                                'entrada' => 'bi-box-arrow-in-down',
+                                'salida' => 'bi-box-arrow-up',
+                                'movimiento' => 'bi-arrow-left-right',
+                                default => 'bi-clock-history',
+                            };
+                        @endphp
+
+                        <div class="tl-item">
+                            <div class="tl-dot {{ $claseDot }}">
+                                <i class="bi {{ $icono }}"></i>
+                            </div>
+
+                            <div class="tl-body">
+                                <p class="tl-text">
+                                    <strong>{{ $actividad['titulo'] }}</strong>
+                                    · {{ $actividad['detalle'] }}
+                                </p>
+                                <div class="tl-meta">
+                                    por {{ $actividad['usuario'] }} · {{ $actividad['fecha']->diffForHumans() }}
+                                </div>
+                            </div>
+                        </div>
+                    @empty
+                        <div class="text-center text-muted py-4">
+                            No hay actividad reciente registrada.
+                        </div>
+                    @endforelse
+                </div>
+            </aside>
+
+        </section>
+
+        {{-- 3. DISTRIBUCIÓN DE STOCK Y PRODUCTOS --}}
+        <section class="dashboard-grid dashboard-grid-charts">
+
+            @if ($puedeVerInventario)
+                <div class="card">
+                    <div class="card-header">
+                        <h3>
+                            <i class="bi bi-pie-chart"></i>
+                            Distribución de stock
+                        </h3>
+                    </div>
+
+                    <div class="card-body">
+                        <div class="chart-container short">
+                            <canvas id="stockChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            @endif
+
+            @if ($puedeVerVentas)
+                <div class="card">
+                    <div class="card-header">
+                        <h3>
+                            <i class="bi bi-bar-chart"></i>
+                            Top productos del mes
+                        </h3>
+                    </div>
+
+                    <div class="card-body">
+                        <div class="chart-container top-products">
+                            <canvas id="topProductsChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            @endif
+
+        </section>
+
+        {{-- 4. VENCIMIENTOS Y ALERTAS --}}
+        @if ($puedeVerInventario)
+            <section class="dashboard-grid dashboard-grid-bottom">
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3>
+                            <i class="bi bi-calendar-x"></i>
+                            Próximos vencimientos
+                        </h3>
+
+                        <a href="{{ route('inventario.proximos-vencer') }}"
+                           class="btn-link-sm">
+                            Ver todos
+                        </a>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="simple-table">
+                            <thead>
+                                <tr>
+                                    <th>Lote / Serie</th>
+                                    <th>Producto</th>
+                                    <th class="text-end">Stock comercial</th>
+                                    <th>Vence</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                @forelse ($lotesPorVencer as $lote)
+                                    @php
+                                        $fechaVenc = \Carbon\Carbon::parse($lote->fecha_vencimiento)->startOfDay();
+                                        $dias = now()->startOfDay()->diffInDays($fechaVenc, false);
+                                        $badgeClass = $dias <= 7 ? 'urgent' : ($dias <= 30 ? 'warn' : 'ok');
+                                        $badgeIcon = $dias <= 7 ? 'bi-exclamation-circle' : ($dias <= 30 ? 'bi-clock' : 'bi-check-circle');
+                                    @endphp
+
+                                    <tr>
+                                        <td>
+                                            <strong style="font-family: monospace;">
+                                                {{ $lote->numero_lote }}
+                                            </strong>
+                                        </td>
+
+                                        <td>
+                                            {{ $lote->producto?->nombre ?? 'Desconocido' }}
+                                        </td>
+
+                                        <td class="text-end">
+                                            {{ (int) $lote->stock_comercial }} uds
+                                        </td>
+
+                                        <td>
+                                            <span class="venc-badge {{ $badgeClass }}">
+                                                <i class="bi {{ $badgeIcon }}"></i>
+
+                                                {{ $dias < 0 ? 'Vencido' : ($dias === 0 ? 'Vence hoy' : $dias . ' días') }}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="4"
+                                            class="text-center text-muted py-4">
+                                            No hay lotes próximos a vencer.
+                                        </td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </section>
+        @endif
+
     @endif
+
 </div>
 
 
-
-
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
 
@@ -861,21 +1171,40 @@ document.addEventListener('DOMContentLoaded', function () {
             return;
         }
 
+        const coloresProductos = [
+            ['#2563eb', '#38bdf8'],
+            ['#0891b2', '#2dd4bf'],
+            ['#059669', '#34d399'],
+            ['#d97706', '#fbbf24'],
+            ['#db4b3f', '#fb923c']
+        ];
+
         new Chart(ctx, {
             type: 'bar',
             data: {
                 labels: labelsTop,
                 datasets: [{
                     data: dataTop,
-                    backgroundColor: '#2f81f7',
-                    borderRadius: 6,
-                    barThickness: 16
+                    backgroundColor: context => {
+                        const [inicio, fin] = coloresProductos[context.dataIndex % coloresProductos.length];
+                        const gradient = context.chart.ctx.createLinearGradient(0, 0, context.chart.width, 0);
+                        gradient.addColorStop(0, inicio);
+                        gradient.addColorStop(1, fin);
+                        return gradient;
+                    },
+                    borderRadius: 8,
+                    borderSkipped: false,
+                    barThickness: 22,
+                    maxBarThickness: 26
                 }]
             },
             options: {
                 indexAxis: 'y',
                 responsive: true,
                 maintainAspectRatio: false,
+                layout: {
+                    padding: { right: 30 }
+                },
                 plugins: {
                     legend: {
                         display: false
@@ -893,16 +1222,20 @@ document.addEventListener('DOMContentLoaded', function () {
                 },
                 scales: {
                     x: {
+                        beginAtZero: true,
+                        suggestedMax: Math.max(...dataTop, 1) * 1.22,
                         grid: {
                             color: gridColor,
-                            drawBorder: false
+                            drawBorder: false,
+                            drawTicks: false
                         },
                         border: {
                             display: false
                         },
                         ticks: {
                             color: isDarkMode ? '#8b949e' : '#94a3b8',
-                            precision: 0
+                            precision: 0,
+                            padding: 8
                         }
                     },
                     y: {
@@ -910,11 +1243,34 @@ document.addEventListener('DOMContentLoaded', function () {
                             display: false
                         },
                         ticks: {
-                            color: isDarkMode ? '#c9d1d9' : '#475569'
+                            color: isDarkMode ? '#c9d1d9' : '#475569',
+                            padding: 8
                         }
                     }
+                },
+                animation: {
+                    duration: 650,
+                    easing: 'easeOutQuart'
                 }
-            }
+            },
+            plugins: [{
+                id: 'topProductsValueLabels',
+                afterDatasetsDraw(chart) {
+                    const { ctx } = chart;
+                    const bars = chart.getDatasetMeta(0).data;
+                    ctx.save();
+                    ctx.font = '600 11px Inter, system-ui, sans-serif';
+                    ctx.fillStyle = isDarkMode ? '#c9d1d9' : '#475569';
+                    ctx.textAlign = 'left';
+                    ctx.textBaseline = 'middle';
+
+                    bars.forEach((bar, index) => {
+                        ctx.fillText(String(dataTop[index]), bar.x + 8, bar.y);
+                    });
+
+                    ctx.restore();
+                }
+            }]
         });
     })();
 

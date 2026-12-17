@@ -1363,7 +1363,7 @@
 
                 <!-- CAJA -->
 
-                @hasrole('Técnico Farmacéutico|Químico Farmacéutico')
+                @hasrole('Técnico Farmacéutico')
                     <a
 
                         href="{{ route('caja.index') }}"

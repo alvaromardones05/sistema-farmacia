@@ -85,24 +85,27 @@ class InventarioController extends Controller
     });
 
     $stockCompleto = Stock::with([
-            'producto:id,nombre,es_controlado',
+            'producto:id,nombre,es_controlado,codigo_interno',
             'lote:id,numero_lote,fecha_vencimiento,estado',
-            'ubicacion:id,nombre',
+            'ubicacion:id,nombre,tipo',
         ])
-        ->whereHas('producto', fn($q) => $q->where('activo', true))
+        ->where('cantidad', '>', 0)
         ->get()
-        ->map(fn($s) => [
-            'producto_id' => $s->producto_id,
-            'producto_nombre' => $s->producto?->nombre,
-            'es_controlado' => (bool) $s->producto?->es_controlado,
-            'lote_id' => $s->lote_id,
-            'lote_numero' => $s->lote?->numero_lote,
-            'lote_vencimiento' => $s->lote?->fecha_vencimiento?->format('Y-m-d'),
-            'lote_estado' => $s->lote?->estado,
-            'ubicacion_id' => $s->ubicacion_id,
-            'ubicacion_nombre' => $s->ubicacion?->nombre,
-            'cantidad' => (int) $s->cantidad,
+        ->map(fn($stock) => [
+            'producto_id' => $stock->producto_id,
+            'producto_nombre' => $stock->producto?->nombre,
+            'producto_codigo' => $stock->producto?->codigo_interno,
+            'lote_id' => $stock->lote_id,
+            'lote_numero' => $stock->lote?->numero_lote,
+            'lote_vencimiento' => $stock->lote?->fecha_vencimiento?->format('Y-m-d'),
+            'lote_estado' => $stock->lote?->estado,
+            'ubicacion_id' => $stock->ubicacion_id,
+            'ubicacion_nombre' => $stock->ubicacion?->nombre,
+            'ubicacion_tipo' => $stock->ubicacion?->tipo,
+            'cantidad' => (int) $stock->cantidad,
         ]);
+
+    $ubicaciones = UbicacionAlmacen::where('activo', true)->get();
 
     return view('inventario.index', [
         'stock' => $stock,
@@ -411,7 +414,7 @@ class InventarioController extends Controller
         if ($lote->estado !== 'activo') {
             return back()
                 ->withInput()
-            ->with('error', 'El lote seleccionado no está activo.');
+                ->with('error', 'El lote seleccionado no está activo.');
         }
 
         if (isset($ubicacion->activo) && !$ubicacion->activo) {
@@ -580,6 +583,29 @@ class InventarioController extends Controller
                     ->sum('cantidad');
             });
 
+        $stockCompleto = Stock::with([
+                'producto:id,nombre,es_controlado,codigo_interno',
+                'lote:id,numero_lote,fecha_vencimiento,estado',
+                'ubicacion:id,nombre,tipo',
+            ])
+            ->where('cantidad', '>', 0)
+            ->get()
+            ->map(fn($stock) => [
+                'producto_id' => $stock->producto_id,
+                'producto_nombre' => $stock->producto?->nombre,
+                'producto_codigo' => $stock->producto?->codigo_interno,
+                'lote_id' => $stock->lote_id,
+                'lote_numero' => $stock->lote?->numero_lote,
+                'lote_vencimiento' => $stock->lote?->fecha_vencimiento?->format('Y-m-d'),
+                'lote_estado' => $stock->lote?->estado,
+                'ubicacion_id' => $stock->ubicacion_id,
+                'ubicacion_nombre' => $stock->ubicacion?->nombre,
+                'ubicacion_tipo' => $stock->ubicacion?->tipo,
+                'cantidad' => (int) $stock->cantidad,
+            ]);
+
+        $ubicaciones = UbicacionAlmacen::where('activo', true)->get();
+
         return view('inventario.proximos-vencer', compact('lotes', 'dias'));
     }
 
@@ -636,9 +662,9 @@ class InventarioController extends Controller
                 'stockBajo',
                 'porVencer',
                 'vencidos',
-                'diasVencimiento',  // NUEVO
-                'diasPermitidos'    // NUEVO
-            ));
+                'diasVencimiento',
+                'diasPermitidos'
+           ));
         }
 
 
@@ -732,5 +758,96 @@ class InventarioController extends Controller
             'lotes',
             'ubicaciones'
         ));
+    }
+
+    // ===================== MOVIMIENTO DE LOTE VENCIDO A CUARENTENA =====================
+
+    public function moverLoteVencidoNoApto(Lote $lote)
+    {
+        if ($lote->fecha_vencimiento->gte(today())) {
+            throw ValidationException::withMessages([
+                'lote_id' => 'Solo se pueden mover lotes vencidos.',
+            ]);
+        }
+
+        $producto = $lote->producto;
+        if (!$producto) {
+            throw ValidationException::withMessages([
+                'lote_id' => 'El lote no tiene un producto asociado.',
+            ]);
+        }
+
+        $cuarentena = UbicacionAlmacen::where('tipo', 'cuarentena')
+            ->where('activo', true)
+            ->first();
+
+        if (!$cuarentena) {
+            throw ValidationException::withMessages([
+                'cuarentena' => 'No existe una ubicación de cuarentena activa.',
+            ]);
+        }
+
+        try {
+            DB::transaction(function () use ($lote, $producto, $cuarentena) {
+                $stocks = Stock::with('ubicacion')
+                    ->where('lote_id', $lote->id)
+                    ->where('cantidad', '>', 0)
+                    ->whereHas('ubicacion', fn($query) => $query
+                        ->whereIn('tipo', ['bodega', 'frigorifica', 'vitrina', 'vitrina_refrigerada'])
+                        ->where('activo', true))
+                    ->orderBy('ubicacion_id')
+                    ->lockForUpdate()
+                    ->get();
+
+                if ($stocks->isEmpty()) {
+                    throw ValidationException::withMessages([
+                        'cantidad' => 'El lote no tiene stock comercial disponible.',
+                    ]);
+                }
+
+                $motivo = 'Producto vencido marcado como no apto y trasladado a cuarentena.';
+
+                foreach ($stocks as $stockOrigen) {
+                    $cantidad = (int) $stockOrigen->cantidad;
+                    if ($cantidad <= 0) {
+                        continue;
+                    }
+
+                    Stock::registrarSalida(
+                        $producto,
+                        $lote,
+                        $stockOrigen->ubicacion,
+                        $cantidad,
+                        auth()->id(),
+                        'transferencia',
+                        'no_apto',
+                        $motivo
+                    );
+
+                    Stock::registrarEntrada(
+                        $producto,
+                        $lote,
+                        $cuarentena,
+                        $cantidad,
+                        auth()->id(),
+                        'no_apto',
+                        $motivo
+                    );
+                }
+
+                $lote->update(['estado' => 'vencido']);
+            }, 3);
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return back()->with(
+                'error',
+                'No fue posible mover el lote vencido a no aptos. No se confirmó la operación.'
+            );
+        }
+
+        return back()->with('success', 'Lote vencido trasladado completamente a cuarentena.');
     }
 }

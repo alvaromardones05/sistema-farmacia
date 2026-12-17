@@ -25,6 +25,14 @@
         </div>
     </div>
 
+    @if (session('success'))
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle me-1"></i>
+            {{ session('success') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+        </div>
+    @endif
+
     {{-- Filtro de período --}}
     <form method="GET" class="row g-2 align-items-end mb-4">
         <div class="col-auto">
@@ -49,7 +57,11 @@
                         <th>Stock comercial</th>
                         <th>Urgencia</th>
                         @can('gestionar_stock')
-                            <th>Canje</th>
+                            @if ($dias === 0)
+                                <th class="text-end">No apto</th>
+                            @else
+                                <th>Canje</th>
+                            @endif
                         @endcan
                     </tr>
                 </thead>
@@ -68,14 +80,28 @@
                             <td>{{ (int) $lote->stock_comercial }}</td>
                             <td><span class="badge text-bg-{{ $badge }}">{{ $texto }}</span></td>
                             @can('gestionar_stock')
-                                <td>
-                                    @if ($lote->stock_para_canje > 0 && $lote->estado === 'activo' && $lote->producto?->activo && $lote->fecha_vencimiento->gte(today()) && in_array($dias, [15, 30, 60, 90], true))
-                                        <a href="{{ route('inventario.canjes.create', ['lote' => $lote->id, 'dias' => $dias]) }}" class="btn btn-sm btn-outline-primary">
-                                            Solicitar canje
-                                        </a>
-                                        <div class="small text-muted">{{ $lote->stock_para_canje }} un. compatibles</div>
+                                <td class="{{ $dias === 0 ? 'text-end' : '' }}">
+                                    @if ($dias === 0)
+                                        @if ((int) $lote->stock_comercial > 0)
+                                            <form method="POST" action="{{ route('inventario.lotes.mover-no-apto', $lote) }}">
+                                                @csrf
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                    <i class="bi bi-box-arrow-right me-1"></i>
+                                                    Mover a no aptos
+                                                </button>
+                                            </form>
+                                        @else
+                                            <span class="text-muted small">Sin stock comercial</span>
+                                        @endif
                                     @else
-                                        <span class="text-muted small">No disponible</span>
+                                        @if ($lote->stock_para_canje > 0 && $lote->estado === 'activo' && $lote->producto?->activo && $lote->fecha_vencimiento->gte(today()) && in_array($dias, [15, 30, 60, 90], true))
+                                            <a href="{{ route('inventario.canjes.create', ['lote' => $lote->id, 'dias' => $dias]) }}" class="btn btn-sm btn-outline-primary">
+                                                Solicitar canje
+                                            </a>
+                                            <div class="small text-muted">{{ $lote->stock_para_canje }} un. compatibles</div>
+                                        @else
+                                            <span class="text-muted small">No disponible</span>
+                                        @endif
                                     @endif
                                 </td>
                             @endcan

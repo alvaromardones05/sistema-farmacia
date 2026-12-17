@@ -328,6 +328,9 @@ Route::middleware('permission:gestionar_stock')->group(function () {
     Route::post('/inventario/marcar-no-apto', [InventarioController::class, 'marcarNoApto'])
         ->name('inventario.marcar-no-apto');
 
+    Route::post('/inventario/lotes/{lote}/mover-no-apto', [InventarioController::class, 'moverLoteVencidoNoApto'])
+        ->name('inventario.lotes.mover-no-apto');
+
     Route::post('/inventario/transferir', [InventarioController::class, 'transferir'])
         ->name('inventario.transferir');
 
@@ -474,7 +477,6 @@ Route::middleware('permission:cerrar_caja')->group(function () {
             ->name('compras.guia');
 
     });
-
 
 // Autenticación de Breeze
 require __DIR__.'/auth.php';

@@ -12,6 +12,7 @@ use Illuminate\View\View;
 use Illuminate\Support\Facades\DB;
 use App\Models\VentaDetalle;
 use App\Models\Canje;
+use App\Models\MovimientoStock;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 
@@ -174,6 +175,78 @@ class DashboardController extends Controller
         $puedeVerCanjes = $puedeVerInventario || $esQuimico;
         $metricas['canjes'] = $puedeVerCanjes ? $this->contarCanjes($esQuimico) : null;
 
+        // Consultar actividades recientes
+        $actividadesRecientes = collect();
+
+        if ($puedeVerVentas) {
+            $ultimasVentas = Venta::with(['usuario', 'detalles'])
+                ->completadas()
+                ->latest('fecha_venta')
+                ->limit(4)
+                ->get();
+
+            foreach ($ultimasVentas as $venta) {
+                $actividadesRecientes->push([
+                    'tipo' => 'venta',
+                    'fecha' => $venta->fecha_venta,
+                    'titulo' => 'Venta ' . ($venta->numero_venta ?: '#' . str_pad((string) $venta->id, 5, '0', STR_PAD_LEFT)),
+                    'detalle' => $venta->detalles->count() . ' productos · $' . number_format((float) $venta->total, 0, ',', '.'),
+                    'usuario' => $venta->usuario?->name ?? 'Usuario desconocido',
+                ]);
+            }
+        }
+
+        if ($puedeVerInventario) {
+            $ultimosMovimientos = MovimientoStock::with(['usuario', 'producto', 'ubicacion'])
+                ->latest('created_at')
+                ->limit(4)
+                ->get();
+
+            foreach ($ultimosMovimientos as $movimiento) {
+                $tipo = match ($movimiento->tipo_movimiento) {
+                    'entrada' => 'Entrada',
+                    'salida' => 'Salida',
+                    'ajuste' => 'Ajuste',
+                    'transferencia' => 'Traslado',
+                    'devolucion' => 'Devolución',
+                    default => ucfirst($movimiento->tipo_movimiento),
+                };
+
+                $ubicacion = $movimiento->ubicacion?->nombre
+                    ?: ucfirst(str_replace('_', ' ', $movimiento->ubicacion?->tipo ?? 'ubicación'));
+
+                $actividadesRecientes->push([
+                    'tipo' => $movimiento->tipo_movimiento === 'entrada' ? 'entrada' : 'movimiento',
+                    'fecha' => $movimiento->created_at,
+                    'titulo' => $tipo,
+                    'detalle' => $movimiento->cantidad_movida . ' uds · ' . ($movimiento->producto?->nombre ?: 'Producto') . ' · ' . $ubicacion,
+                    'usuario' => $movimiento->usuario?->name ?? 'Usuario desconocido',
+                ]);
+            }
+
+            $ultimasRecepciones = RecepcionMercaderia::with(['usuario', 'revisadoPor'])
+                ->where('estado', 'aprobada')
+                ->latest('fecha_revision')
+                ->limit(4)
+                ->get();
+
+            foreach ($ultimasRecepciones as $recepcion) {
+                $actividadesRecientes->push([
+                    'tipo' => 'entrada',
+                    'fecha' => $recepcion->fecha_revision ?: $recepcion->fecha_recepcion,
+                    'titulo' => 'Recepción aprobada',
+                    'detalle' => 'Comprobante ' . ($recepcion->numero_comprobante ?: '#' . $recepcion->id),
+                    'usuario' => ($recepcion->revisadoPor ?: $recepcion->usuario)?->name ?? 'Usuario desconocido',
+                ]);
+            }
+        }
+
+        $actividadesRecientes = $actividadesRecientes
+            ->filter(fn (array $actividad) => $actividad['fecha'] !== null)
+            ->sortByDesc(fn (array $actividad) => $actividad['fecha']->timestamp)
+            ->take(4)
+            ->values();
+
         return view('dashboard', compact(
             'metricas',
             'productosCriticos',
@@ -190,7 +263,8 @@ class DashboardController extends Controller
             'topProductosData',     // <-- AGREGAR
             'puedeVerCanjes',
             'esQuimico',
-            'esBodeguero'
+            'esBodeguero',
+            'actividadesRecientes' // <-- AGREGAR
         ));
     }
 
