@@ -62,12 +62,13 @@
             document.documentElement.setAttribute('data-bs-theme', savedTheme);
 
             // 3. Aplicar estado del Sidebar (Evita que el contenido salte)
-            if (localStorage.getItem('sidebar') === 'collapsed') {
+            var isCollapsed = localStorage.getItem('sidebar') === 'collapsed';
+            if (isCollapsed) {
                 document.documentElement.classList.add('sidebar-collapsed');
             }
 
-            // 4. Preparar apertura automática si el mouse estaba sobre el sidebar
-            if (sessionStorage.getItem('sidebar_hover') === 'true') {
+            // 4. Preparar apertura automática si el mouse estaba sobre el sidebar (solo si está colapsado)
+            if (isCollapsed && sessionStorage.getItem('sidebar_hover') === 'true') {
                 document.documentElement.classList.add('sidebar-peek-init');
             }
         })();
@@ -75,12 +76,37 @@
 
     <style>
     /* =====================================================
-       PRELOAD (Evita el salto y las animaciones al cargar)
+       PRELOAD Y CAMBIO INSTANTÁNEO PARA VIEW TRANSITION
        ====================================================== */
     .preload *, .preload *::before, .preload *::after {
         transition: none !important;
         animation: none !important;
     }
+
+    .theme-switching *, .theme-switching *::before, .theme-switching *::after {
+        transition: none !important;
+    }
+
+    /* =====================================================
+       TRANSICIÓN CIRCULAR AL CAMBIAR DE TEMA
+       ====================================================== */
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+        animation: none;
+        mix-blend-mode: normal;
+    }
+
+    ::view-transition-old(root) { z-index: 1; }
+    ::view-transition-new(root) {
+        z-index: 9999;
+        animation: themeReveal 480ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes themeReveal {
+        from { clip-path: circle(0px at var(--theme-x, 90%) var(--theme-y, 36px)); }
+        to   { clip-path: circle(150vmax at var(--theme-x, 90%) var(--theme-y, 36px)); }
+    }
+
     /* =====================================================
     DESIGN TOKENS
     ====================================================== */
@@ -380,6 +406,15 @@
         box-shadow: var(--shadow);
     }
 
+    #themeIcon {
+        display: inline-block;
+        transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #themeIcon.is-flipping {
+        transform: rotate(180deg) scale(0.6);
+    }
+
     .btn-perfil {
         display: flex;
         align-items: center;
@@ -495,6 +530,32 @@
     /* =====================================================
     SIDEBAR
     ====================================================== */
+    .sidebar-hotzone {
+        display: none;
+        position: fixed;
+        top: var(--topbar-height);
+        left: 0;
+        bottom: 0;
+        width: 14px;
+        z-index: 1024;
+    }
+
+    .sidebar-backdrop {
+        position: fixed;
+        inset: var(--topbar-height) 0 0 0;
+        background: rgba(15, 23, 42, 0.45);
+        backdrop-filter: blur(2px);
+        z-index: 1024;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .sidebar-backdrop.is-open {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
     .sidebar {
         position: sticky;
         top: var(--topbar-height);
@@ -505,15 +566,10 @@
         color: var(--sidebar-text);
         border-right: 1px solid var(--sidebar-border);
         overflow-y: auto;
-        padding: 1.75rem 1rem !important;
+        overflow-x: hidden;
+        padding: 1.5rem 1rem !important;
         transition: background 0.4s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-        z-index: 5;
-    }
-
-    html.sidebar-collapsed.sidebar-peek-init .sidebar {
-        transform: translateX(0) !important;
-        visibility: visible !important;
-        box-shadow: 4px 0 24px rgba(0, 0, 0, 0.15) !important;
+        z-index: 1025;
     }
 
     .sidebar > * { position: relative; z-index: 1; }
@@ -525,15 +581,26 @@
         border-radius: 3px;
     }
 
+    .sidebar .nav { gap: 1.15rem; }
+
+    .sidebar-group {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+    }
+
+    /* Oculta automáticamente cualquier sección sin enlaces visibles para el rol */
+    .sidebar-group:not(:has(.nav-link)) { display: none; }
+
     .sidebar-titulo {
         display: flex;
         align-items: center;
         gap: 0.5rem;
         padding: 0 0.75rem;
-        margin: 0.6rem 0 1.1rem !important;
-        font-size: 0.72rem;
+        margin: 0.15rem 0 0.45rem !important;
+        font-size: 0.7rem;
         font-weight: 700;
-        letter-spacing: 0.14em;
+        letter-spacing: 0.12em;
         text-transform: uppercase;
         color: var(--sidebar-text);
         opacity: 0.75;
@@ -546,16 +613,14 @@
         background: var(--sidebar-border);
     }
 
-    .sidebar .nav { gap: 3px; }
-
     .sidebar .nav-link {
         display: flex;
         align-items: center;
         gap: 0.9rem;
-        padding: 0.8rem 0.9rem;
+        padding: 0.72rem 0.9rem;
         border-radius: 11px;
         color: var(--sidebar-text);
-        font-size: 0.95rem;
+        font-size: 0.94rem;
         font-weight: 500;
         transition: var(--t);
         position: relative;
@@ -1069,19 +1134,35 @@
     RESPONSIVE
     ====================================================== */
     @media (max-width: 991.98px) {
-        body > .d-flex { flex-direction: column; }
-
         .sidebar {
-            position: static;
-            width: 100%;
-            height: auto;
-            max-height: 44vh;
-            border-right: none;
-            border-bottom: 1px solid var(--sidebar-border);
-            box-shadow: 0 8px 22px rgba(15, 23, 42, 0.05);
+            position: fixed;
+            top: var(--topbar-height);
+            left: 0;
+            height: calc(100vh - var(--topbar-height));
+            width: min(290px, 84vw);
+            z-index: 1025;
+            transform: translateX(-102%);
+            visibility: hidden;
+            box-shadow: none;
+            transition:
+                transform 0.28s cubic-bezier(0.4, 0, 0.2, 1),
+                visibility 0s linear 0.28s,
+                box-shadow 0.28s;
         }
 
-        .sidebar .nav-link.active::before { display: none; }
+        .sidebar.is-mobile-open {
+            transform: translateX(0);
+            visibility: visible;
+            box-shadow: 6px 0 28px rgba(15, 23, 42, 0.22);
+            transition:
+                transform 0.28s cubic-bezier(0.4, 0, 0.2, 1),
+                visibility 0s linear 0s,
+                box-shadow 0.28s;
+        }
+
+        html[data-bs-theme="dark"] .sidebar.is-mobile-open {
+            box-shadow: 6px 0 32px rgba(0, 0, 0, 0.55);
+        }
 
         .contenido { padding: 1.4rem; }
 
@@ -1139,14 +1220,6 @@
     }
 
     /* =====================================================
-       PRELOAD (Evita el salto al cargar la página)
-       ====================================================== */
-    .preload *, .preload *::before, .preload *::after {
-        transition: none !important;
-        animation: none !important;
-    }
-
-    /* =====================================================
        SIDEBAR OCULTABLE (estilo Claude)
        ====================================================== */
     .btn-sidebar-toggle {
@@ -1175,13 +1248,18 @@
     html.sidebar-collapsed #sidebarIcon { transform: rotate(180deg); }
 
     @media (min-width: 992px) {
-        /* Sidebar oculto (se desliza) */
+        /* Hotzone izquierda activa solo cuando el sidebar está colapsado */
+        html.sidebar-collapsed .sidebar-hotzone {
+            display: block;
+        }
+
+        /* Sidebar oculto (se desliza) — z-index 1025 para quedar sobre sticky-top de Ventas */
         html.sidebar-collapsed .sidebar {
             position: fixed;
             top: var(--topbar-height);
             left: 0;
             height: calc(100vh - var(--topbar-height));
-            z-index: 1020;
+            z-index: 1025;
             transform: translateX(-100%);
             visibility: hidden;
             box-shadow: none;
@@ -1192,8 +1270,9 @@
                 background 0.4s;
         }
 
-        /* Sidebar visible por Hover (is-peek) */
-        html.sidebar-collapsed .sidebar.is-peek {
+        /* Sidebar visible por Hover (is-peek) o al recargar (sidebar-peek-init) */
+        html.sidebar-collapsed .sidebar.is-peek,
+        html.sidebar-collapsed.sidebar-peek-init .sidebar {
             transform: translateX(0);
             visibility: visible;
             box-shadow: 4px 0 24px rgba(0, 0, 0, 0.15);
@@ -1204,15 +1283,9 @@
                 background 0.4s;
         }
 
-        /* Sidebar visible al recargar la página (sidebar-peek-init del head) */
-        html.sidebar-collapsed.sidebar-peek-init .sidebar {
-            transform: translateX(0);
-            visibility: visible;
-            box-shadow: 4px 0 24px rgba(0, 0, 0, 0.15);
-        }
-
-        [data-bs-theme="dark"] html.sidebar-collapsed .sidebar.is-peek,
-        [data-bs-theme="dark"] html.sidebar-collapsed.sidebar-peek-init .sidebar {
+        /* Selector oscuro corregido (antes tenía [data-bs-theme="dark"] antes de html) */
+        html[data-bs-theme="dark"].sidebar-collapsed .sidebar.is-peek,
+        html[data-bs-theme="dark"].sidebar-collapsed.sidebar-peek-init .sidebar {
             box-shadow: 4px 0 24px rgba(0, 0, 0, 0.5);
         }
     }
@@ -1230,8 +1303,9 @@
 
         <div class="container-fluid">
 
-            <button type="button" class="btn-sidebar-toggle d-none d-lg-inline-flex"
-                    id="sidebarToggle" aria-controls="menuLateral" aria-expanded="true">
+            <button type="button" class="btn-sidebar-toggle"
+                    id="sidebarToggle" aria-controls="menuLateral" aria-expanded="true"
+                    aria-label="Mostrar u ocultar menú">
                 <i class="bi bi-layout-sidebar" id="sidebarIcon"></i>
             </button>
 
@@ -1240,9 +1314,9 @@
                 Sistema de Farmacia
             </a>
 
-            <li class="nav-item d-flex align-items-center me-2">
+            <div class="nav-item d-flex align-items-center me-2">
                 @include('partials.campana-notificaciones')
-            </li>
+            </div>
 
             <button type="button" class="btn-theme" id="themeToggle" aria-label="Cambiar tema">
                 <i class="bi bi-moon-stars" id="themeIcon"></i>
@@ -1269,7 +1343,7 @@
                             </span>
                             <div class="lh-sm text-truncate">
                                 <div class="fw-semibold" style="color:var(--text);">{{ Auth::user()->name }}</div>
-                                <small style="font-family:,monospace;font-size:.72rem;color:var(--text-muted);">
+                                <small style="font-family:monospace;font-size:.72rem;color:var(--text-muted);">
                                     {{ Auth::user()->email }}
                                 </small>
                             </div>
@@ -1313,174 +1387,158 @@
              MENÚ LATERAL
         ================================================== -->
 
-        <div class="sidebar-hotzone" id="sidebarHotzone"></div>
+        <div class="sidebar-hotzone" id="sidebarHotzone" aria-hidden="true"></div>
+        <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
 
-        <aside class="sidebar p-3" id="menuLateral">
+        <aside class="sidebar p-3" id="menuLateral" aria-label="Navegación principal">
 
             <nav class="nav flex-column">
 
+                <!-- PRINCIPAL -->
+                <div class="sidebar-group">
+                    <div class="sidebar-titulo">Principal</div>
 
-                <!-- DASHBOARD -->
                     <a
                         href="{{ route('dashboard') }}"
                         class="nav-link
                         {{ request()->routeIs('dashboard') ? 'active' : '' }}"
                     >
-
                         <i class="bi bi-speedometer2 me-2"></i>
-
                         Dashboard
-
                     </a>
+                </div>
 
+                <!-- ATENCIÓN Y VENTAS -->
+                <div class="sidebar-group">
+                    <div class="sidebar-titulo">Atención y ventas</div>
 
+                    @hasrole('Técnico Farmacéutico')
+                        <a
+                            href="{{ route('caja.index') }}"
+                            class="nav-link
+                            {{ request()->routeIs('caja.*') ? 'active' : '' }}"
+                        >
+                            <i class="bi bi-cash-coin me-2"></i>
+                            Caja
+                        </a>
+                    @endhasrole
 
-                @hasanyrole('Administrador|Químico Farmacéutico')
-                    <a href="{{ route('convenios.index') }}"
-                       class="nav-link {{ request()->routeIs('convenios.*', 'promociones.*') ? 'active' : '' }}">
-                        <i class="bi bi-card-checklist me-2"></i>
-                        Convenios y promociones
-                    </a>
-                @endhasanyrole
+                    @hasanyrole('Técnico Farmacéutico|Químico Farmacéutico')
+                        <a
+                            href="{{ route('ventas.index') }}"
+                            class="nav-link {{ request()->routeIs('ventas.*') ? 'active' : '' }}"
+                        >
+                            <i class="bi bi-cart-check me-2"></i>
+                            Ventas
+                        </a>
+                    @endhasanyrole
 
+                    @can('gestionar_recetas')
+                        <a
+                            href="{{ route('recetas.index') }}"
+                            class="nav-link {{ request()->routeIs('recetas.*', 'medicos.*') ? 'active' : '' }}"
+                        >
+                            <i class="bi bi-file-earmark-medical me-2"></i>
+                            Recetas
+                        </a>
+                    @endcan
 
-                @role('Químico Farmacéutico')
-                    <a href="{{ route('descuadres-controlados.index') }}"
-                    class="nav-link {{ request()->routeIs('descuadres-controlados.*') ? 'active' : '' }}">
+                    @hasanyrole('Técnico Farmacéutico|Químico Farmacéutico')
+                        <a
+                            href="{{ route('pacientes.index') }}"
+                            class="nav-link
+                            {{ request()->routeIs('pacientes.*') ? 'active' : '' }}"
+                        >
+                            <i class="bi bi-person-heart me-2"></i>
+                            Pacientes
+                        </a>
+                    @endhasanyrole
 
-                        <i class="bi bi-shield-check me-2"></i>
-                        Descuadres controlados
+                    @hasanyrole('Administrador|Químico Farmacéutico')
+                        <a
+                            href="{{ route('convenios.index') }}"
+                            class="nav-link {{ request()->routeIs('convenios.*', 'promociones.*') ? 'active' : '' }}"
+                        >
+                            <i class="bi bi-card-checklist me-2"></i>
+                            Convenios y promociones
+                        </a>
+                    @endhasanyrole
+                </div>
 
-                    </a>
-                @endrole
+                <!-- INVENTARIO Y LOGÍSTICA -->
+                <div class="sidebar-group">
+                    <div class="sidebar-titulo">Inventario y logística</div>
 
-                @can('gestionar_recetas')
-                    <a href="{{ route('recetas.index') }}"
-                       class="nav-link {{ request()->routeIs('recetas.*', 'medicos.*') ? 'active' : '' }}">
-                        <i class="bi bi-file-earmark-medical me-2"></i> Recetas
-                    </a>
-                @endcan
+                    @hasanyrole('Técnico Farmacéutico|Químico Farmacéutico')
+                        <a
+                            href="{{ route('inventario.index') }}"
+                            class="nav-link
+                            {{ request()->routeIs('inventario.*') ? 'active' : '' }}"
+                        >
+                            <i class="bi bi-clipboard-data me-2"></i>
+                            Inventario
+                        </a>
+                    @endhasanyrole
 
-                <!-- CAJA -->
+                    @hasanyrole('Químico Farmacéutico|Técnico Farmacéutico')
+                        <a
+                            href="{{ route('productos.index') }}"
+                            class="nav-link
+                            {{ request()->routeIs('productos.*') ? 'active' : '' }}"
+                        >
+                            <i class="bi bi-box-seam me-2"></i>
+                            Productos
+                        </a>
+                    @endhasanyrole
 
-                @hasrole('Técnico Farmacéutico')
-                    <a
+                    @hasanyrole('Técnico Farmacéutico|Químico Farmacéutico|Bodeguero')
+                        <a
+                            href="{{ route('lotes.index') }}"
+                            class="nav-link
+                            {{ request()->routeIs('lotes.*') ? 'active' : '' }}"
+                        >
+                            <i class="bi bi-boxes me-2"></i>
+                            Lotes
+                        </a>
+                    @endhasanyrole
 
-                        href="{{ route('caja.index') }}"
-                        class="nav-link
-                        {{ request()->routeIs('caja.*') ? 'active' : '' }}"
-                    >
+                    @hasanyrole('Químico Farmacéutico|Bodeguero')
+                        <a
+                            href="{{ route('compras.index') }}"
+                            class="nav-link {{ request()->routeIs('compras.*') ? 'active' : '' }}"
+                        >
+                            <i class="bi bi-truck me-2"></i>
+                            Compras / Recepciones
+                        </a>
+                    @endhasanyrole
+                </div>
 
-                        <i class="bi bi-cash-coin me-2"></i>
+                <!-- CONTROL Y SISTEMA -->
+                <div class="sidebar-group">
+                    <div class="sidebar-titulo">Control y sistema</div>
 
-                        Caja
+                    @role('Químico Farmacéutico')
+                        <a
+                            href="{{ route('descuadres-controlados.index') }}"
+                            class="nav-link {{ request()->routeIs('descuadres-controlados.*') ? 'active' : '' }}"
+                        >
+                            <i class="bi bi-shield-check me-2"></i>
+                            Descuadres controlados
+                        </a>
+                    @endrole
 
-                    </a>
+                    @hasrole('Administrador')
+                        <a
+                            href="{{ route('usuarios.index') }}"
+                            class="nav-link
+                            {{ request()->routeIs('usuarios.*') ? 'active' : '' }}"
+                        >
+                            <i class="bi bi-people me-2"></i>
+                            Usuarios
+                        </a>
+                    @endhasrole
+                </div>
 
-                @endhasrole
-
-                <!-- INVENTARIO -->
-
-                @hasanyrole('Técnico Farmacéutico|Químico Farmacéutico')
-                    <a
-                        href="{{ route('inventario.index') }}"
-                        class="nav-link
-                        {{ request()->routeIs('inventario.*') ? 'active' : '' }}"
-                    >
-
-                        <i class="bi bi-clipboard-data me-2"></i>
-
-                        Inventario
-
-                    </a>
-                @endhasanyrole
-
-
-                <!-- PRODUCTOS -->
-                @hasanyrole('Químico Farmacéutico|Técnico Farmacéutico')
-
-                    <a
-                        href="{{ route('productos.index') }}"
-                        class="nav-link
-                        {{ request()->routeIs('productos.*') ? 'active' : '' }}"
-                    >
-
-                        <i class="bi bi-box-seam me-2"></i>
-
-                        Productos
-
-                    </a>
-                @endhasanyrole
-
-                <!-- LOTES -->
-
-                @hasanyrole('Técnico Farmacéutico|Químico Farmacéutico|Bodeguero')
-
-                    <a
-                        href="{{ route('lotes.index') }}"
-                        class="nav-link
-                        {{ request()->routeIs('lotes.*') ? 'active' : '' }}"
-                    >
-
-                        <i class="bi bi-boxes me-2"></i>
-
-                        Lotes
-
-                    </a>
-                @endhasanyrole
-
-                <!-- COMPRAS / RECEPCIONES -->
-                @hasanyrole('Químico Farmacéutico|Bodeguero')
-                    <a
-                        href="{{ route('compras.index') }}"
-                        class="nav-link {{ request()->routeIs('compras.*') ? 'active' : '' }}"
-                    >
-                        <i class="bi bi-truck me-2"></i>
-                        Compras / Recepciones
-                    </a>
-                @endhasanyrole
-
-                <!-- VENTAS -->
-
-                @hasanyrole('Técnico Farmacéutico|Químico Farmacéutico')
-                    <a href="{{ route('ventas.index') }}" class="nav-link {{ request()->routeIs('ventas.*') ? 'active' : '' }}">
-                        <i class="bi bi-cart-check me-2"></i>Ventas
-                    </a>
-                @endhasanyrole
-
-
-                <!-- PACIENTES -->
-                @hasanyrole('Técnico Farmacéutico|Químico Farmacéutico')
-                    <a
-
-                        href="{{ route('pacientes.index') }}"
-                        class="nav-link
-                        {{ request()->routeIs('pacientes.*') ? 'active' : '' }}"
-                    >
-
-                        <i class="bi bi-person-heart me-2"></i>
-
-                        Pacientes
-
-                    </a>
-                @endhasanyrole
-
-
-                <!-- USUARIOS -->
-                @hasrole('Administrador')
-
-                    <a
-                        href="{{ route('usuarios.index') }}"
-                        class="nav-link
-                        {{ request()->routeIs('usuarios.*') ? 'active' : '' }}"
-                    >
-
-                        <i class="bi bi-people me-2"></i>
-
-                        Usuarios
-
-                    </a>
-                @endhasrole
             </nav>
 
         </aside>
@@ -1513,53 +1571,87 @@
 
 
     <script>
-        // ===== TEMA CLARO / OSCURO (BOTÓN) =====
+        // ===== TEMA CLARO / OSCURO CON TRANSICIÓN CIRCULAR =====
         (function () {
             const htmlEl = document.documentElement;
             const btn    = document.getElementById('themeToggle');
             const icon   = document.getElementById('themeIcon');
 
-            // 1. Asegurarnos de que el ícono coincida con el tema guardado
-            if (icon) {
-                const currentTheme = htmlEl.getAttribute('data-bs-theme');
-                icon.className = currentTheme === 'dark' ? 'bi bi-sun' : 'bi bi-moon-stars';
-            }
+            const syncIcon = () => {
+                if (!icon) return;
+                icon.className = htmlEl.getAttribute('data-bs-theme') === 'dark'
+                    ? 'bi bi-sun'
+                    : 'bi bi-moon-stars';
+            };
 
-            // 2. Evento del botón
+            syncIcon();
+
+            const applyTheme = (next, instant) => {
+                if (instant) htmlEl.classList.add('theme-switching');
+
+                htmlEl.setAttribute('data-bs-theme', next);
+                try { localStorage.setItem('theme', next); } catch (e) {}
+
+                if (instant) {
+                    syncIcon();
+                    // Fuerza reflow para que la captura del snapshot nuevo tome los colores finales
+                    void htmlEl.offsetWidth;
+                } else if (icon) {
+                    icon.classList.add('is-flipping');
+                    setTimeout(() => {
+                        syncIcon();
+                        icon.classList.remove('is-flipping');
+                    }, 120);
+                }
+            };
+
             btn && btn.addEventListener('click', () => {
                 const next = htmlEl.getAttribute('data-bs-theme') === 'dark' ? 'light' : 'dark';
+                const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-                // Aplicar tema
-                htmlEl.setAttribute('data-bs-theme', next);
-                localStorage.setItem('theme', next);
+                if (document.startViewTransition && !reduced) {
+                    const rect = btn.getBoundingClientRect();
+                    htmlEl.style.setProperty('--theme-x', `${rect.left + rect.width / 2}px`);
+                    htmlEl.style.setProperty('--theme-y', `${rect.top + rect.height / 2}px`);
 
-                // Cambiar ícono
-                if (icon) {
-                    icon.className = next === 'dark' ? 'bi bi-sun' : 'bi bi-moon-stars';
+                    const transition = document.startViewTransition(() => applyTheme(next, true));
+                    transition.finished.finally(() => {
+                        htmlEl.classList.remove('theme-switching');
+                    });
+                } else {
+                    applyTheme(next, false);
                 }
             });
         })();
 
-        // ===== SIDEBAR OCULTABLE (COMPORTAMIENTO CLAUDE EXACTO) =====
+        // ===== SIDEBAR OCULTABLE (DESKTOP PEEK + HOTZONE + DRAWER MÓVIL) =====
         (function () {
-            const root    = document.documentElement;
-            const sidebar = document.getElementById('menuLateral');
-            const btn     = document.getElementById('sidebarToggle');
-            const icon    = document.getElementById('sidebarIcon');
+            const root     = document.documentElement;
+            const sidebar  = document.getElementById('menuLateral');
+            const btn      = document.getElementById('sidebarToggle');
+            const icon     = document.getElementById('sidebarIcon');
+            const hotzone  = document.getElementById('sidebarHotzone');
+            const backdrop = document.getElementById('sidebarBackdrop');
 
             if (!sidebar || !btn) return;
 
+            // Respaldo JS para ocultar grupos vacíos (además de CSS :has)
+            sidebar.querySelectorAll('.sidebar-group').forEach((group) => {
+                if (!group.querySelector('.nav-link')) group.style.display = 'none';
+            });
+
+            const isMobile = () => window.innerWidth < 992;
             let timer = null;
 
             function abrir() {
+                if (isMobile() || !root.classList.contains('sidebar-collapsed')) return;
                 clearTimeout(timer);
-                if (root.classList.contains('sidebar-collapsed')) {
-                    sidebar.classList.add('is-peek');
-                }
+                sidebar.classList.add('is-peek');
                 sessionStorage.setItem('sidebar_hover', 'true');
             }
 
             function cerrar() {
+                if (isMobile()) return;
                 clearTimeout(timer);
                 timer = setTimeout(function () {
                     sidebar.classList.remove('is-peek');
@@ -1567,27 +1659,93 @@
                 }, 400);
             }
 
-            btn.addEventListener('mouseenter', abrir);
-            btn.addEventListener('mouseleave', cerrar);
-            sidebar.addEventListener('mouseenter', abrir);
-            sidebar.addEventListener('mouseleave', cerrar);
+            function toggleMobile(open) {
+                sidebar.classList.toggle('is-mobile-open', open);
+                backdrop && backdrop.classList.toggle('is-open', open);
+                document.body.style.overflow = open ? 'hidden' : '';
+                btn.setAttribute('aria-expanded', String(open));
+            }
 
             function actualizarBoton() {
+                if (isMobile()) {
+                    const open = sidebar.classList.contains('is-mobile-open');
+                    btn.setAttribute('aria-expanded', String(open));
+                    btn.title = open ? 'Cerrar menú' : 'Abrir menú';
+                    if (icon) {
+                        icon.className = open ? 'bi bi-x-lg' : 'bi bi-list';
+                    }
+                    return;
+                }
+
                 const colapsado = root.classList.contains('sidebar-collapsed');
                 btn.setAttribute('aria-expanded', String(!colapsado));
-                btn.title = colapsado ? 'Fijar menú' : 'Ocultar menú';
+                btn.title = colapsado ? 'Fijar menú (Ctrl+B)' : 'Ocultar menú (Ctrl+B)';
                 if (icon) {
                     icon.className = colapsado ? 'bi bi-list' : 'bi bi-layout-sidebar';
                 }
             }
 
-            btn.addEventListener('click', function () {
-                const colapsado = root.classList.toggle('sidebar-collapsed');
-                if (!colapsado) {
-                    sidebar.classList.remove('is-peek');
-                    sessionStorage.setItem('sidebar_hover', 'false');
+            function toggleSidebar() {
+                if (isMobile()) {
+                    toggleMobile(!sidebar.classList.contains('is-mobile-open'));
+                } else {
+                    const colapsado = root.classList.toggle('sidebar-collapsed');
+                    if (!colapsado) {
+                        sidebar.classList.remove('is-peek');
+                        sessionStorage.setItem('sidebar_hover', 'false');
+                    }
+                    try { localStorage.setItem('sidebar', colapsado ? 'collapsed' : 'open'); } catch (e) {}
                 }
-                try { localStorage.setItem('sidebar', colapsado ? 'collapsed' : 'open'); } catch (e) {}
+                actualizarBoton();
+            }
+
+            btn.addEventListener('click', toggleSidebar);
+            btn.addEventListener('mouseenter', abrir);
+            btn.addEventListener('mouseleave', cerrar);
+            sidebar.addEventListener('mouseenter', abrir);
+            sidebar.addEventListener('mouseleave', cerrar);
+            if (hotzone) {
+                hotzone.addEventListener('mouseenter', abrir);
+                hotzone.addEventListener('mouseleave', cerrar);
+            }
+            if (backdrop) {
+                backdrop.addEventListener('click', function () {
+                    toggleMobile(false);
+                    actualizarBoton();
+                });
+            }
+
+            sidebar.querySelectorAll('.nav-link').forEach(function (link) {
+                link.addEventListener('click', function () {
+                    if (isMobile()) {
+                        toggleMobile(false);
+                        actualizarBoton();
+                    }
+                });
+            });
+
+            // Atajos de teclado: Ctrl/Cmd+B para menú, Escape para cerrar drawer/peek
+            document.addEventListener('keydown', function (e) {
+                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+                    const tag = document.activeElement?.tagName;
+                    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+                    e.preventDefault();
+                    toggleSidebar();
+                } else if (e.key === 'Escape') {
+                    if (isMobile() && sidebar.classList.contains('is-mobile-open')) {
+                        toggleMobile(false);
+                        actualizarBoton();
+                    } else if (sidebar.classList.contains('is-peek')) {
+                        sidebar.classList.remove('is-peek');
+                        sessionStorage.setItem('sidebar_hover', 'false');
+                    }
+                }
+            });
+
+            window.addEventListener('resize', function () {
+                if (!isMobile()) {
+                    toggleMobile(false);
+                }
                 actualizarBoton();
             });
 
@@ -1595,22 +1753,25 @@
 
             // 1. Pasar la clase del <head> al sidebar real y limpiar el <head>
             if (root.classList.contains('sidebar-peek-init')) {
-                sidebar.classList.add('is-peek');
+                if (!isMobile() && root.classList.contains('sidebar-collapsed')) {
+                    sidebar.classList.add('is-peek');
+                }
                 root.classList.remove('sidebar-peek-init');
+            } else if (!root.classList.contains('sidebar-collapsed')) {
+                sessionStorage.setItem('sidebar_hover', 'false');
             }
 
             actualizarBoton();
 
             // 2. Respaldo si el mouse está sobre el botón al recargar
             setTimeout(() => {
-                if (root.classList.contains('sidebar-collapsed') && btn.matches(':hover')) {
+                if (!isMobile() && root.classList.contains('sidebar-collapsed') && btn.matches(':hover')) {
                     sidebar.classList.add('is-peek');
                     sessionStorage.setItem('sidebar_hover', 'true');
                 }
             }, 100);
 
-            // 3. QUITAR EL BLOQUEO DE ANIMACIONES DE INMEDIATO
-            // Usamos un setTimeout fijo en lugar de window.load para evitar que un recurso lento deje la página "congelada".
+            // 3. Quitar el bloqueo de animaciones de inmediato
             setTimeout(function() {
                 root.classList.remove('preload');
             }, 100);
